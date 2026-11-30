@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "title": "Python",
+    "description": "Basics of Python",
+    "priority": "High",
+    "category": "study",
+    "status": "Completed",
+    "dueDate": "2026-12-01"
+  },
+  {
+    "id": 2,
+    "title": "Java",
+    "description": "Review Java fundamentals",
+    "priority": "Low",
+    "category": "study",
+    "status": "Completed",
+    "dueDate": "2026-12-02"
+  },
+  {
+    "id": 3,
+    "title": "C++",
+    "description": "Basics of C++",
+    "priority": "High",
+    "category": "study",
+    "status": "Completed",
+    "dueDate": "2026-12-03"
+  },
+  {
+    "id": 4,
+    "title": "JavaScript",
+    "description": "Basics of JavaScript",
+    "priority": "Low",
+    "category": "study",
+    "status": "Completed",
+    "dueDate": "2026-12-04"
+  }
+]

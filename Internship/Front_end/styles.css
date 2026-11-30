@@ -409,6 +409,16 @@ textarea::placeholder {
   font-size: 0.78rem;
 }
 
+.field-error {
+  color: #9b2525;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.field-error[hidden] {
+  display: none;
+}
+
 .form-guidance {
   padding: 10px 12px;
   border-left: 3px solid #d69e2e;
@@ -491,6 +501,7 @@ textarea::placeholder {
 /* 6. Task filters and search */
 .task-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
@@ -541,8 +552,12 @@ textarea::placeholder {
 }
 
 .search-field {
-  flex: 0 1 260px;
-  min-width: 190px;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+.task-tools > .button {
+  flex: 0 0 auto;
 }
 
 /* 7. Improvement: due-date groups and task categories */
@@ -840,7 +855,7 @@ select:focus-visible {
 
   .task-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .button-small {

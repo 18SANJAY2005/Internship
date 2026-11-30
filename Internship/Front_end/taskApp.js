@@ -10,10 +10,8 @@ import {
 
 const STORAGE_KEY = 'task-tracker-tasks-v1';
 
-// [CHANGE 1] Configure both JSON file paths here
 const SAMPLE_TASK_SOURCES = [
-  '../tasks.json',
-  '../extra-tasks.json'
+  './data/sample-tasks.json'
 ];
 
 const form = document.querySelector('.task-form');
@@ -22,11 +20,16 @@ const announcement = document.getElementById('task-announcement');
 const groupsContainer = document.querySelector('.task-groups');
 const emptyState = document.getElementById('empty-state');
 const searchInput = document.getElementById('task-search');
+const statusFilter = document.getElementById('status-filter');
 const sortSelect = document.getElementById('task-sort');
+const priorityFilter = document.getElementById('priority-filter');
+const categoryFilter = document.getElementById('category-filter');
+const clearFiltersButton = document.getElementById('clear-filters');
 const resetButton = document.getElementById('reset-tasks');
 const importButton = document.getElementById('import-tasks');
 const importStatus = document.getElementById('import-status');
-const filterButtons = [...document.querySelectorAll('.filter-button')];
+const titleInput = document.getElementById('task-title');
+const titleError = document.getElementById('title-error');
 
 const groupLists = new Map(
   [...document.querySelectorAll('.task-group')].map((group) => [
@@ -39,7 +42,13 @@ const groupLists = new Map(
   ])
 );
 
-let activeFilter = 'all';
+const statusLabels = {
+  todo: 'To Do',
+  'in-progress': 'In Progress',
+  'in-review': 'In Review',
+  completed: 'Completed'
+};
+
 let tasks = [];
 let editingTaskId = null;
 let isImporting = false;
@@ -48,6 +57,27 @@ const submitButton = form.querySelector('button[type="submit"]');
 
 function announce(message) {
   if (announcement) announcement.textContent = message;
+}
+
+function validateTitle() {
+  const normalizedTitle = titleInput.value.trim();
+  const isInvalid = titleInput.value.length > 0
+    && (normalizedTitle.length < 3 || normalizedTitle.length > 80);
+
+  if (isInvalid) {
+    const message = 'Enter a title with 3 to 80 non-space characters.';
+    titleInput.setCustomValidity(message);
+    titleInput.setAttribute('aria-invalid', 'true');
+    titleError.textContent = message;
+    titleError.hidden = false;
+    return false;
+  }
+
+  titleInput.setCustomValidity('');
+  titleInput.removeAttribute('aria-invalid');
+  titleError.hidden = true;
+  titleError.textContent = '';
+  return true;
 }
 
 function setImportState(state, message) {
@@ -77,26 +107,6 @@ function todayKey() {
   ].join('-');
 }
 
-function dateGroup(task) {
-  if (task.status === 'completed') return 'completed';
-
-  const today = todayKey();
-
-  if (task.dueDate < today) return 'overdue';
-  if (task.dueDate === today) return 'today';
-
-  const lastDayOfWeek = new Date(`${today}T00:00:00`);
-  lastDayOfWeek.setDate(lastDayOfWeek.getDate() + 7);
-
-  const lastDayKey = [
-    lastDayOfWeek.getFullYear(),
-    String(lastDayOfWeek.getMonth() + 1).padStart(2, '0'),
-    String(lastDayOfWeek.getDate()).padStart(2, '0')
-  ].join('-');
-
-  return task.dueDate <= lastDayKey ? 'this-week' : 'upcoming';
-}
-
 function formatDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
     day: 'numeric',
@@ -117,6 +127,11 @@ function element(tagName, className, text) {
 function createTaskCard(task) {
   const isCompleted = task.status === 'completed';
   const isOverdue = !isCompleted && task.dueDate < todayKey();
+  const statusText = isCompleted
+    ? statusLabels.completed
+    : isOverdue
+      ? 'Overdue — Pending'
+      : statusLabels[task.status];
 
   const item = document.createElement('li');
   const card = element('article', 'task-card');
@@ -134,7 +149,7 @@ function createTaskCard(task) {
     element(
       'span',
       `status status-${isCompleted ? 'completed' : isOverdue ? 'overdue' : 'pending'}`,
-      isCompleted ? 'Completed' : isOverdue ? 'Overdue — Pending' : 'Pending'
+      statusText
     )
   );
 
@@ -182,19 +197,23 @@ function createTaskCard(task) {
   const completeButton = element(
     'button',
     'button button-small button-complete',
-    isCompleted ? 'Completed' : 'Mark Complete'
+    isCompleted ? 'Reopen' : 'Mark Complete'
   );
 
   completeButton.type = 'button';
   completeButton.classList.add('task-complete');
-  completeButton.disabled = isCompleted;
+  completeButton.setAttribute(
+    'aria-label',
+    isCompleted ? `Reopen ${task.title}` : `Mark ${task.title} complete`
+  );
 
-  if (isCompleted) {
-    completeButton.setAttribute(
-      'aria-label',
-      `${task.title} is already completed`
-    );
-  }
+  const editButton = element(
+    'button',
+    'button button-small button-quiet task-edit',
+    'Edit'
+  );
+  editButton.type = 'button';
+  editButton.setAttribute('aria-label', `Edit ${task.title}`);
 
   const deleteButton = element(
     'button',
@@ -205,7 +224,7 @@ function createTaskCard(task) {
   deleteButton.type = 'button';
   deleteButton.classList.add('task-delete');
 
-  actions.append(completeButton, deleteButton);
+  actions.append(editButton, completeButton, deleteButton);
   card.append(main, actions);
   item.append(card);
 
@@ -253,30 +272,18 @@ function updateSummary() {
 
 function render() {
   const visibleTasks = filterAndSortTasks(tasks, {
-    status: activeFilter,
+    status: statusFilter.value,
+    priority: priorityFilter.value,
+    category: categoryFilter.value,
     search: searchInput.value,
     sort: sortSelect.value
   });
 
-  const tasksByGroup = new Map(
-    [...groupLists.keys()].map((key) => [key, []])
-  );
-
-  visibleTasks.forEach((task) => {
-    const group = tasksByGroup.get(dateGroup(task));
-    if (group) group.push(task);
-  });
-
-  tasksByGroup.forEach((groupTasks, key) => {
-    const group = groupLists.get(key);
-
-    group.list.replaceChildren(...groupTasks.map(createTaskCard));
-
-    group.count.textContent =
-      `${groupTasks.length} ${groupTasks.length === 1 ? 'task' : 'tasks'}`;
-
-    group.element.hidden = groupTasks.length === 0;
-  });
+  const taskGroup = groupLists.get('all');
+  taskGroup.list.replaceChildren(...visibleTasks.map(createTaskCard));
+  taskGroup.count.textContent =
+    `${visibleTasks.length} ${visibleTasks.length === 1 ? 'task' : 'tasks'}`;
+  taskGroup.element.hidden = visibleTasks.length === 0;
 
   const listTotal = document.querySelector('#task-list .task-total');
 
@@ -292,7 +299,7 @@ function render() {
 
     if (message) {
       message.textContent = tasks.length
-        ? 'No tasks match your current search and filter.'
+        ? 'No tasks match your search and filters. Clear filters to see all tasks.'
         : 'There are no tasks here yet. Add a task to get started.';
     }
   }
@@ -314,13 +321,20 @@ function dispatchTaskEvent(name, detail) {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
 
+  const normalizedTitle = titleInput.value.trim();
+  if (!validateTitle()) {
+    guidance.textContent = titleError.textContent;
+    titleInput.focus();
+    return;
+  }
+
   if (!form.reportValidity()) return;
 
   const fields = new FormData(form);
 
   const taskData = {
-    title: fields.get('task-title'),
-    description: fields.get('task-description'),
+    title: normalizedTitle,
+    description: String(fields.get('task-description') || '').trim(),
     dueDate: fields.get('due-date'),
     priority: fields.get('priority'),
     category: fields.get('category')
@@ -331,25 +345,30 @@ form.addEventListener('submit', (event) => {
       const id = editingTaskId;
 
       tasks = updateTask(tasks, id, taskData);
-      persistAndRender();
+      const saved = persistAndRender();
 
       dispatchTaskEvent(
         'tasktracker:task-updated',
         tasks.find((task) => task.id === id)
       );
 
-      guidance.textContent = 'Task updated successfully.';
+      guidance.textContent = saved
+        ? 'Task updated successfully.'
+        : 'Task updated for this session, but could not be saved in this browser.';
       editingTaskId = null;
+      document.getElementById('add-task-heading').textContent = 'Add a new task';
     } else {
       tasks = addTask(tasks, taskData);
-      persistAndRender();
+      const saved = persistAndRender();
 
       dispatchTaskEvent(
         'tasktracker:task-created',
         tasks[tasks.length - 1]
       );
 
-      guidance.textContent = 'Task added successfully.';
+      guidance.textContent = saved
+        ? 'Task added successfully.'
+        : 'Task added for this session, but could not be saved in this browser.';
     }
 
     form.reset();
@@ -364,9 +383,16 @@ form.addEventListener('submit', (event) => {
 form.addEventListener('reset', () => {
   editingTaskId = null;
   submitButton.textContent = 'Add Task';
+  document.getElementById('add-task-heading').textContent = 'Add a new task';
+  titleInput.setCustomValidity('');
+  titleInput.removeAttribute('aria-invalid');
+  titleError.hidden = true;
+  titleError.textContent = '';
 });
 
-// [CHANGE 2] Reusable helper to fetch and validate a single JSON file
+titleInput.addEventListener('input', validateTitle);
+titleInput.addEventListener('blur', validateTitle);
+
 async function fetchTaskFile(url) {
   const response = await fetch(url, {
     method: 'GET',
@@ -391,7 +417,6 @@ async function fetchTaskFile(url) {
   return data;
 }
 
-// [CHANGE 3] Fetch both JSON files concurrently and combine their data
 if (importButton) {
   importButton.addEventListener('click', async () => {
     if (isImporting) return;
@@ -399,7 +424,7 @@ if (importButton) {
     isImporting = true;
     importButton.disabled = true;
     importButton.textContent = 'Importing...';
-    setImportState('loading', 'Fetching and combining sample tasks...');
+    setImportState('loading', 'Fetching sample tasks...');
 
     try {
       const results = await Promise.allSettled(
@@ -420,18 +445,37 @@ if (importButton) {
 
       const combinedRecords = fulfilledDatasets.flat();
 
-      const { tasks: updatedTasks, importedCount } = importTasks(tasks, combinedRecords);
+      const {
+        tasks: updatedTasks,
+        importedCount,
+        invalidCount,
+        duplicateCount
+      } = importTasks(tasks, combinedRecords);
       tasks = updatedTasks;
 
-      persistAndRender();
+      const saved = persistAndRender();
       dispatchTaskEvent('tasktracker:state-loaded', tasks);
 
       let message = importedCount > 0
         ? `Successfully imported ${importedCount} sample ${importedCount === 1 ? 'task' : 'tasks'}.`
-        : 'Sample tasks are already imported.';
+        : invalidCount > 0
+          ? `No tasks were imported because ${invalidCount} invalid ${invalidCount === 1 ? 'record was' : 'records were'} skipped.`
+          : duplicateCount > 0
+            ? 'Sample tasks are already imported; duplicate records were skipped.'
+            : 'No sample task records were found.';
+
+      if (!saved) {
+        message += ' Imported tasks are active for this session but could not be saved in this browser.';
+      }
 
       if (failedCount > 0) {
         message += ` (${failedCount} file failed to load.)`;
+      }
+      if (importedCount > 0 && invalidCount > 0) {
+        message += ` ${invalidCount} invalid ${invalidCount === 1 ? 'record was' : 'records were'} skipped.`;
+      }
+      if (importedCount > 0 && duplicateCount > 0) {
+        message += ` ${duplicateCount} duplicate ${duplicateCount === 1 ? 'record was' : 'records were'} skipped.`;
       }
 
       setImportState('success', message);
@@ -470,19 +514,22 @@ if (resetButton) {
     guidance.textContent = 'All tasks have been deleted.';
     submitButton.textContent = 'Add Task';
 
-    persistAndRender();
+    const saved = persistAndRender();
 
     // Synchronize the Kanban board with the empty task list.
     dispatchTaskEvent('tasktracker:state-loaded', tasks);
 
-    announce('All tasks have been deleted successfully.');
+    if (saved) {
+      announce('All tasks have been deleted successfully.');
+      guidance.textContent = 'All tasks have been deleted.';
+    } else {
+      announce('All tasks were cleared for this session, but could not be saved in this browser.');
+      guidance.textContent = 'Tasks were cleared for this session but could not be saved in this browser.';
+    }
   });
 }
 
-// Edit a task from the Kanban board
-window.addEventListener('tasktracker:edit-request', ({ detail }) => {
-  const task = tasks.find((item) => item.id === detail.id);
-
+function beginEditingTask(task) {
   if (!task) return;
 
   editingTaskId = task.id;
@@ -494,8 +541,14 @@ window.addEventListener('tasktracker:edit-request', ({ detail }) => {
   form.elements.namedItem('category').value = task.category;
 
   submitButton.textContent = 'Update Task';
+  document.getElementById('add-task-heading').textContent = 'Edit task';
 
   form.scrollIntoView({ behavior: 'smooth' });
+  titleInput.focus({ preventScroll: true });
+}
+
+window.addEventListener('tasktracker:edit-request', ({ detail }) => {
+  beginEditingTask(tasks.find((item) => item.id === detail.id));
 });
 
 // Delete a task from the Kanban board
@@ -509,37 +562,35 @@ window.addEventListener('tasktracker:delete-request', ({ detail }) => {
   }
 
   tasks = deleteTask(tasks, detail.id);
-  persistAndRender();
+  const saved = persistAndRender();
 
   dispatchTaskEvent(
     'tasktracker:task-deleted',
     { id: detail.id }
   );
 
-  announce(`${task.title} deleted.`);
+  announce(saved
+    ? `${task.title} deleted.`
+    : `${task.title} deleted for this session, but could not be saved in this browser.`);
 });
 
-// Filter tasks
-document.querySelector('.filter-buttons').addEventListener('click', (event) => {
-  const button = event.target.closest('.filter-button');
+// Search, filtering and sorting
+searchInput.addEventListener('input', render);
+statusFilter.addEventListener('change', render);
+sortSelect.addEventListener('change', render);
+priorityFilter.addEventListener('change', render);
+categoryFilter.addEventListener('change', render);
 
-  if (!button) return;
-
-  activeFilter = button.dataset.filter;
-
-  filterButtons.forEach((filterButton) => {
-    const isActive = filterButton === button;
-
-    filterButton.classList.toggle('active', isActive);
-    filterButton.setAttribute('aria-pressed', String(isActive));
-  });
+clearFiltersButton.addEventListener('click', () => {
+  statusFilter.value = 'all';
+  searchInput.value = '';
+  sortSelect.value = 'dueDate';
+  priorityFilter.value = 'all';
+  categoryFilter.value = 'all';
 
   render();
+  announce('Filters cleared.');
 });
-
-// Search and sort
-searchInput.addEventListener('input', render);
-sortSelect.addEventListener('change', render);
 
 // Complete or delete tasks from the task list
 groupsContainer.addEventListener('click', (event) => {
@@ -551,27 +602,39 @@ groupsContainer.addEventListener('click', (event) => {
 
   try {
     if (button.classList.contains('task-complete')) {
-      tasks = updateTask(tasks, id, { status: 'completed' });
+      const task = tasks.find((item) => item.id === id);
+      const nextStatus = task.status === 'completed' ? 'todo' : 'completed';
+      tasks = updateTask(tasks, id, { status: nextStatus });
 
       const saved = persistAndRender();
 
       if (saved) {
-        announce(`${card.querySelector('h4').textContent} marked complete.`);
+        announce(
+          nextStatus === 'completed'
+            ? `${task.title} marked complete.`
+            : `${task.title} reopened.`
+        );
       }
 
       dispatchTaskEvent(
         'tasktracker:app-status',
-        { id, status: 'completed' }
+        { id, status: nextStatus }
       );
+
+    } else if (button.classList.contains('task-edit')) {
+      beginEditingTask(tasks.find((task) => task.id === id));
 
     } else if (button.classList.contains('task-delete')) {
       const task = tasks.find((item) => item.id === id);
+      if (!confirm(`Are you sure you want to delete "${task.title}"?`)) return;
 
       tasks = deleteTask(tasks, id);
 
       const saved = persistAndRender();
 
-      if (saved) announce(`${task.title} deleted.`);
+      announce(saved
+        ? `${task.title} deleted.`
+        : `${task.title} deleted for this session, but could not be saved in this browser.`);
 
       dispatchTaskEvent(
         'tasktracker:task-deleted',

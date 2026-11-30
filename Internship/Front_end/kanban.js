@@ -46,6 +46,7 @@
     card.dataset.status = task.status;
     card.dataset.taskId = task.id;
     card.draggable = true;
+    card.setAttribute('aria-grabbed', 'false');
 
     const top = makeElement('div', 'kanban-card-top');
     top.append(
@@ -232,25 +233,15 @@
   window.addEventListener('tasktracker:state-loaded', (event) => {
     const tasks = event.detail;
     if (!Array.isArray(tasks)) return;
-    const taskIds = new Set(tasks.map((task) => task.id));
 
-    board.querySelectorAll('.kanban-card').forEach((card) => {
-      if (!taskIds.has(card.dataset.taskId)) card.closest('li')?.remove();
+    board.querySelectorAll('.kanban-card-list').forEach((list) => {
+      list.replaceChildren();
     });
 
     tasks.forEach((task) => {
-      let card = board.querySelector(`.kanban-card[data-task-id="${CSS.escape(task.id)}"]`);
-      if (!card) {
-        const column = getColumnForStatus(task.status);
-        const list = column?.querySelector('.kanban-card-list');
-        if (!list) return;
-        const item = createKanbanCard(task);
-        list.append(item);
-        card = item.querySelector('.kanban-card');
-      } else if (card.dataset.status !== task.status) {
-        moveCard(card, task.status);
-      }
-      if (card) card.setAttribute('aria-grabbed', 'false');
+      const column = getColumnForStatus(task.status);
+      const list = column?.querySelector('.kanban-card-list');
+      if (list) list.append(createKanbanCard(task));
     });
     updateColumnCounts();
     updateDashboardSummary();
@@ -342,7 +333,7 @@
     const destinationStatus = column.dataset.status;
     moveCard(draggedCard, destinationStatus);
     draggedCard.classList.remove('is-dragging');
-    draggedCard.removeAttribute('aria-grabbed');
+    draggedCard.setAttribute('aria-grabbed', 'false');
     draggedCard = null;
     clearDropHighlights();
   });
@@ -356,7 +347,7 @@
   board.addEventListener('dragend', () => {
     if (draggedCard) {
       draggedCard.classList.remove('is-dragging');
-      draggedCard.removeAttribute('aria-grabbed');
+      draggedCard.setAttribute('aria-grabbed', 'false');
     }
     draggedCard = null;
     clearDropHighlights();

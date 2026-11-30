@@ -467,11 +467,12 @@
             name="task-title"
             placeholder="e.g. Complete HTML assignment"
             minlength="3"
-            maxlength="100"
-            aria-describedby="title-help"
+            maxlength="80"
+            aria-describedby="title-help title-error"
             required
           >
-          <small class="field-help" id="title-help">Enter a clear title with at least 3 characters (maximum 100).</small>
+          <small class="field-help" id="title-help">Enter a clear title with 3 to 80 characters.</small>
+          <small class="field-error" id="title-error" hidden></small>
         </div>
 
         <div class="form-field">
@@ -539,7 +540,7 @@
             Import Sample Tasks
           </button>
           <button class="button button-delete" type="button" id="reset-tasks">
-            Reset All Tasks
+            Clear All Tasks
           </button>
         </div>
       </div>
@@ -547,13 +548,16 @@
       <p class="import-status" id="import-status" role="status" aria-live="polite" hidden></p>
 
       <div class="task-tools">
-        <div class="filter-area">
-          <span class="control-label" id="filter-label">Filter by status</span>
-          <div class="filter-buttons" role="group" aria-labelledby="filter-label">
-            <button class="filter-button active" data-filter="all" type="button" aria-pressed="true">All</button>
-            <button class="filter-button" data-filter="pending" type="button" aria-pressed="false">Pending</button>
-            <button class="filter-button" data-filter="completed" type="button" aria-pressed="false">Completed</button>
-          </div>
+        <div class="search-field">
+          <label for="status-filter">Filter by status</label>
+          <select id="status-filter" name="status-filter">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending (all open tasks)</option>
+            <option value="todo">To Do</option>
+            <option value="in-progress">In Progress</option>
+            <option value="in-review">In Review</option>
+            <option value="completed">Completed</option>
+          </select>
         </div>
 
         <div class="search-field">
@@ -565,160 +569,49 @@
           <label for="task-sort">Sort tasks</label>
           <select id="task-sort" name="task-sort">
             <option value="dueDate">Due date</option>
+            <option value="createdAt">Creation date (newest first)</option>
             <option value="priority">Priority</option>
-            <option value="title">Title</option>
           </select>
         </div>
+
+        <div class="search-field">
+          <label for="priority-filter">Filter by priority</label>
+          <select id="priority-filter" name="priority-filter">
+            <option value="all">All priorities</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+
+        <div class="search-field">
+          <label for="category-filter">Filter by category</label>
+          <select id="category-filter" name="category-filter">
+            <option value="all">All categories</option>
+            <option value="work">Work</option>
+            <option value="personal">Personal</option>
+            <option value="study">Study</option>
+            <option value="shopping">Shopping</option>
+            <option value="health">Health</option>
+          </select>
+        </div>
+
+        <button class="button button-quiet" type="button" id="clear-filters">Clear Filters</button>
       </div>
 
       <p class="visually-hidden" id="task-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
 
       <div class="task-groups">
-        <section class="task-group" data-task-group="overdue" aria-labelledby="overdue-heading">
+        <section class="task-group" data-task-group="all" aria-labelledby="all-tasks-heading">
           <div class="group-heading">
-            <h3 id="overdue-heading">Overdue</h3>
-            <span class="group-count">1 task</span>
+            <h3 id="all-tasks-heading">Tasks</h3>
+            <span class="group-count">0 tasks</span>
           </div>
-          <ul class="task-list">
-            <li>
-              <article class="task-card task-card-overdue">
-                <div class="task-main">
-                  <div class="task-title-row">
-                    <h4>Submit project proposal</h4>
-                    <span class="status status-overdue">Overdue — Pending</span>
-                  </div>
-                  <p class="task-description">Review the final proposal and send it to the project mentor.</p>
-                  <div class="task-details">
-                    <span><strong>Due:</strong> <time datetime="2026-11-18">18 Nov 2026</time></span>
-                    <span><strong>Priority:</strong> <span class="priority priority-high">High</span></span>
-                    <span><strong>Category:</strong> <span class="category-tag">Work</span></span>
-                  </div>
-                </div>
-                <div class="task-actions" aria-label="Actions for Submit project proposal">
-                  <button class="button button-small button-complete" type="button">Mark Complete <span class="ui-only"></span></button>
-                  <button class="button button-small button-delete" type="button">Delete <span class="ui-only"></span></button>
-                </div>
-              </article>
-            </li>
-          </ul>
-        </section>
-
-        <section class="task-group" data-task-group="today" aria-labelledby="today-heading">
-          <div class="group-heading">
-            <h3 id="today-heading">Today</h3>
-            <span class="group-count">1 task</span>
-          </div>
-          <ul class="task-list">
-            <li>
-              <article class="task-card">
-                <div class="task-main">
-                  <div class="task-title-row">
-                    <h4>Complete HTML assignment</h4>
-                    <span class="status status-pending">Pending</span>
-                  </div>
-                  <p class="task-description">Finish the semantic HTML structure and check all form labels.</p>
-                  <div class="task-details">
-                    <span><strong>Due:</strong> <time datetime="2026-11-20">20 Nov 2026</time></span>
-                    <span><strong>Priority:</strong> <span class="priority priority-high">High</span></span>
-                    <span><strong>Category:</strong> <span class="category-tag">Study</span></span>
-                  </div>
-                </div>
-                <div class="task-actions" aria-label="Actions for Complete HTML assignment">
-                  <button class="button button-small button-complete" type="button">Mark Complete <span class="ui-only"></span></button>
-                  <button class="button button-small button-delete" type="button">Delete <span class="ui-only"></span></button>
-                </div>
-              </article>
-            </li>
-          </ul>
-        </section>
-
-        <section class="task-group" data-task-group="this-week" aria-labelledby="week-heading">
-          <div class="group-heading">
-            <h3 id="week-heading">This week</h3>
-            <span class="group-count">1 task</span>
-          </div>
-          <ul class="task-list">
-            <li>
-              <article class="task-card">
-                <div class="task-main">
-                  <div class="task-title-row">
-                    <h4>Review CSS Flexbox</h4>
-                    <span class="status status-pending">Pending</span>
-                  </div>
-                  <p class="task-description">Practise alignment, wrapping and responsive layouts.</p>
-                  <div class="task-details">
-                    <span><strong>Due:</strong> <time datetime="2026-11-22">22 Nov 2026</time></span>
-                    <span><strong>Priority:</strong> <span class="priority priority-low">Low</span></span>
-                    <span><strong>Category:</strong> <span class="category-tag">Study</span></span>
-                  </div>
-                </div>
-                <div class="task-actions" aria-label="Actions for Review CSS Flexbox">
-                  <button class="button button-small button-complete" type="button">Mark Complete <span class="ui-only"></span></button>
-                  <button class="button button-small button-delete" type="button">Delete <span class="ui-only"></span></button>
-                </div>
-              </article>
-            </li>
-          </ul>
-        </section>
-
-        <section class="task-group" data-task-group="upcoming" aria-labelledby="upcoming-heading">
-          <div class="group-heading">
-            <h3 id="upcoming-heading">Upcoming</h3>
-            <span class="group-count">1 task</span>
-          </div>
-          <ul class="task-list">
-            <li>
-              <article class="task-card">
-                <div class="task-main">
-                  <div class="task-title-row">
-                    <h4>Plan weekly schedule</h4>
-                    <span class="status status-pending">Pending</span>
-                  </div>
-                  <p class="task-description">Prepare a realistic plan for next week's learning and work.</p>
-                  <div class="task-details">
-                    <span><strong>Due:</strong> <time datetime="2026-11-24">24 Nov 2026</time></span>
-                    <span><strong>Priority:</strong> <span class="priority priority-medium">Medium</span></span>
-                    <span><strong>Category:</strong> <span class="category-tag">Personal</span></span>
-                  </div>
-                </div>
-                <div class="task-actions" aria-label="Actions for Plan weekly schedule">
-                  <button class="button button-small button-complete" type="button">Mark Complete <span class="ui-only"></span></button>
-                  <button class="button button-small button-delete" type="button">Delete <span class="ui-only"></span></button>
-                </div>
-              </article>
-            </li>
-          </ul>
-        </section>
-
-        <section class="task-group" data-task-group="completed" aria-labelledby="completed-heading">
-          <div class="group-heading">
-            <h3 id="completed-heading">Completed</h3>
-            <span class="group-count">1 task</span>
-          </div>
-          <ul class="task-list">
-            <li>
-              <article class="task-card task-card-completed">
-                <div class="task-main">
-                  <div class="task-title-row">
-                    <h4>Practice Python</h4>
-                    <span class="status status-completed">Completed</span>
-                  </div>
-                  <p class="task-description">Revise functions, lists and dictionary operations.</p>
-                  <div class="task-details">
-                    <span><strong>Due:</strong> <time datetime="2026-11-19">19 Nov 2026</time></span>
-                    <span><strong>Priority:</strong> <span class="priority priority-medium">Medium</span></span>
-                    <span><strong>Category:</strong> <span class="category-tag">Study</span></span>
-                  </div>
-                </div>
-                <div class="task-actions" aria-label="Actions for Practice Python">
-                  <button class="button button-small button-complete" type="button" disabled aria-label="Practice Python is already completed">Completed</button>
-                  <button class="button button-small button-delete" type="button">Delete <span class="ui-only"></span></button>
-                </div>
-              </article>
-            </li>
-          </ul>
+          <ul class="task-list"></ul>
         </section>
       </div>
+
+
     </section>
 
     <section class="empty-state" id="empty-state" aria-labelledby="empty-heading" hidden>

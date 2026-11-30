@@ -67,9 +67,19 @@ function assertTask(task) {
     throw new TypeError('A task must be an object.');
   }
 
+  if (typeof task.id !== 'string' || !task.id.trim()) {
+    throw new TypeError('A task must have a non-empty ID.');
+  }
+  for (const timestamp of ['createdAt', 'updatedAt']) {
+    if (typeof task[timestamp] !== 'string'
+      || Number.isNaN(new Date(task[timestamp]).getTime())) {
+      throw new TypeError(`Task ${timestamp} must be a valid timestamp.`);
+    }
+  }
+
   const title = typeof task.title === 'string' ? task.title.trim() : '';
-  if (title.length < 3 || title.length > 100) {
-    throw new TypeError('Task titles must be between 3 and 100 characters.');
+  if (title.length < 3 || title.length > 80) {
+    throw new TypeError('Task titles must be between 3 and 80 characters.');
   }
   if (!TASK_PRIORITIES.includes(task.priority)) {
     throw new TypeError('Choose a valid task priority.');
@@ -104,9 +114,14 @@ function createId() {
 }
 
 export function addTask(tasks, input, now = new Date()) {
+  const id = input.id || createId();
+  if (tasks.some((task) => task.id === id)) {
+    throw new TypeError('Task IDs must be unique.');
+  }
+
   const task = assertTask({
     ...input,
-    id: input.id || createId(),
+    id,
     description: input.description || '',
     status: input.status || 'todo',
     createdAt: now.toISOString(),
@@ -158,14 +173,25 @@ export function deriveTaskCounts(tasks, today = new Date()) {
   };
 }
 
-export function filterAndSortTasks(tasks, { status = 'all', search = '', sort = 'dueDate' } = {}) {
+export function filterAndSortTasks(tasks, {
+  status = 'all',
+  priority = 'all',
+  category = 'all',
+  search = '',
+  sort = 'dueDate'
+} = {}) {
   const query = search.trim().toLocaleLowerCase();
   const filtered = tasks.filter((task) => {
     const matchesStatus = status === 'all'
       || (status === 'pending' && task.status !== 'completed')
       || task.status === status;
-    const searchableText = `${task.title} ${task.description} ${task.category}`.toLocaleLowerCase();
-    return matchesStatus && (!query || searchableText.includes(query));
+    const matchesPriority = priority === 'all' || task.priority === priority;
+    const matchesCategory = category === 'all' || task.category === category;
+    const searchableText = `${task.title} ${task.description}`.toLocaleLowerCase();
+    return matchesStatus
+      && matchesPriority
+      && matchesCategory
+      && (!query || searchableText.includes(query));
   });
 
   return [...filtered].sort((first, second) => {
@@ -173,7 +199,10 @@ export function filterAndSortTasks(tasks, { status = 'all', search = '', sort = 
       return priorityOrder[first.priority] - priorityOrder[second.priority]
         || first.dueDate.localeCompare(second.dueDate);
     }
-    if (sort === 'title') return first.title.localeCompare(second.title);
+    if (sort === 'createdAt') {
+      return second.createdAt.localeCompare(first.createdAt)
+        || first.id.localeCompare(second.id);
+    }
     return first.dueDate.localeCompare(second.dueDate);
   });
 }
@@ -237,19 +266,41 @@ export function mapImportedTask(record, defaultDueDate) {
     ? record.category.trim().toLowerCase()
     : 'study';
 
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const description = typeof record.description === 'string' ? record.description.trim() : '';
+  const dueDate = typeof record.dueDate === 'string' ? record.dueDate : defaultDueDate;
+  const normalizedPriority = TASK_PRIORITIES.includes(priority) ? priority : 'medium';
+  const normalizedCategory = TASK_CATEGORIES.includes(category) ? category : 'study';
+  const importedId = record.id !== undefined && record.id !== null
+    ? `imported-${String(record.id).trim()}`
+    : `imported-${stableImportHash([
+      title.toLocaleLowerCase(),
+      description.toLocaleLowerCase(),
+      dueDate,
+      normalizedPriority,
+      normalizedCategory
+    ].join('\u0000'))}`;
+
   return assertTask({
-    id: record.id !== undefined && record.id !== null
-      ? `imported-${String(record.id).trim()}`
-      : createId(),
+    id: importedId,
     title: record.title,
-    description: typeof record.description === 'string' ? record.description : '',
-    priority: TASK_PRIORITIES.includes(priority) ? priority : 'medium',
-    category: TASK_CATEGORIES.includes(category) ? category : 'study',
+    description,
+    priority: normalizedPriority,
+    category: normalizedCategory,
     status: statusMap[rawStatus] || 'todo',
-    dueDate: typeof record.dueDate === 'string' ? record.dueDate : defaultDueDate,
+    dueDate,
     createdAt: record.createdAt || new Date().toISOString(),
     updatedAt: record.updatedAt || new Date().toISOString()
   });
+}
+
+function stableImportHash(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
 }
 
 export function importTasks(existingTasks, rawRecords, now = new Date()) {
@@ -266,15 +317,31 @@ export function importTasks(existingTasks, rawRecords, now = new Date()) {
   const existingIds = new Set(existingTasks.map((t) => t.id));
   const nextTasks = [...existingTasks];
   let importedCount = 0;
+  let invalidCount = 0;
+  let duplicateCount = 0;
 
   for (const record of rawRecords) {
-    const mapped = mapImportedTask(record, defaultDueDate);
+    let mapped;
+    try {
+      mapped = mapImportedTask(record, defaultDueDate);
+    } catch {
+      invalidCount += 1;
+      continue;
+    }
     if (!existingIds.has(mapped.id)) {
       existingIds.add(mapped.id);
       nextTasks.push(mapped);
       importedCount += 1;
+    } else {
+      duplicateCount += 1;
     }
   }
 
-  return { tasks: nextTasks, importedCount };
+  return {
+    tasks: nextTasks,
+    importedCount,
+    invalidCount,
+    duplicateCount,
+    skippedCount: invalidCount + duplicateCount
+  };
 }
