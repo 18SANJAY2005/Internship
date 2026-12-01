@@ -32,6 +32,8 @@ const task = new Task(
   "high"
 );
 
+
+
 task.start();
 
 console.log(task.getStatus());

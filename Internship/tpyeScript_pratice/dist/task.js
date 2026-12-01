@@ -20,6 +20,6 @@ class Task {
 }
 const task = new Task(1, "Learn TypeScript", "high");
 task.start();
-console.log(task.getStatus()); // in-progress
+console.log(task.getStatus());
 task.complete();
-console.log(task.getStatus()); // completed
+console.log(task.getStatus());
