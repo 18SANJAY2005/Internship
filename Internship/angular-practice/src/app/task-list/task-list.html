@@ -1,0 +1,25 @@
+
+<h2>{{ title }}</h2>
+
+<p>Total Tasks: {{ getTaskCount() }}</p>
+
+<p>Completed Tasks: {{ getCompletedTaskCount() }}</p>
+
+@for (task of tasks; track task.id) {
+  <div class="task-card">
+    <h3>{{ task.title }}</h3>
+
+    <p>{{ task.description }}</p>
+
+    <p>Status: {{ task.status }}</p>
+
+    <p>Priority: {{ task.priority }}</p>
+
+    <button
+      [disabled]="task.status === 'Completed'"
+      (click)="markCompleted(task)"
+    >
+      Mark Completed
+    </button>
+  </div>
+}

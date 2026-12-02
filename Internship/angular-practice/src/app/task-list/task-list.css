@@ -1,0 +1,31 @@
+
+:host {
+  display: block;
+  max-width: 600px;
+}
+
+.task-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background-color: #ffffff;
+}
+
+.task-card h3 {
+  margin-top: 0;
+}
+
+.task-card button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 5px;
+  background-color: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+.task-card button:disabled {
+  background-color: #999;
+  cursor: not-allowed;
+}
