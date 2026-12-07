@@ -1,15 +1,10 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
 import { TaskList } from './task-list/task-list';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet,TaskList],
+  imports: [TaskList],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('angular-practice');
-}
-
-const count: number = 10;
+export class App {}

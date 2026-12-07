@@ -2,6 +2,9 @@
 import { Component } from '@angular/core';
 import { Task } from './task.model';
 
+type TaskStatusFilter = Task['status'] | 'All';
+type TaskPriorityFilter = Task['priority'] | 'All';
+
 @Component({
   selector: 'app-task-list',
   imports: [],
@@ -9,8 +12,6 @@ import { Task } from './task.model';
   styleUrl: './task-list.css',
 })
 export class TaskList {
-  title = 'My Tasks';
-
   tasks: Task[] = [
     {
       id: 1,
@@ -35,17 +36,47 @@ export class TaskList {
     }
   ];
 
-  getTaskCount(): number {
-    return this.tasks.length;
+  statusFilter: TaskStatusFilter = 'All';
+  priorityFilter: TaskPriorityFilter = 'All';
+
+  get filteredTasks(): Task[] {
+    return this.tasks.filter((task) => {
+      const matchesStatus = this.statusFilter === 'All' || task.status === this.statusFilter;
+      const matchesPriority = this.priorityFilter === 'All' || task.priority === this.priorityFilter;
+      return matchesStatus && matchesPriority;
+    });
   }
 
-  getCompletedTaskCount(): number {
-    return this.tasks.filter(
-      task => task.status === 'Completed'
-    ).length;
+  get completedTaskCount(): number {
+    return this.tasks.filter((task) => task.status === 'Completed').length;
+  }
+
+  setStatusFilter(value: string): void {
+    switch (value) {
+      case 'All':
+      case 'Pending':
+      case 'In Progress':
+      case 'Completed':
+        this.statusFilter = value;
+        break;
+    }
+  }
+
+  setPriorityFilter(value: string): void {
+    switch (value) {
+      case 'All':
+      case 'Low':
+      case 'Medium':
+      case 'High':
+        this.priorityFilter = value;
+        break;
+    }
   }
 
   markCompleted(task: Task): void {
-    task.status = 'Completed';
+    const taskToComplete = this.tasks.find((item) => item.id === task.id);
+    if (taskToComplete && taskToComplete.status !== 'Completed') {
+      taskToComplete.status = 'Completed';
+    }
   }
 }

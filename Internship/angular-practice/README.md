@@ -1,59 +1,79 @@
-# AngularPractice
+# Angular Task Tracker
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.31.
+A small, local Angular task-list app. Sample tasks are stored in memory in the
+`TaskList` component; there is no backend or API integration.
 
-## Development server
+## Prerequisites and verified versions
 
-To start a local development server, run:
+- Node.js 22.19.0
+- npm 10.9.3
+- Angular CLI 21.2.31
+- Angular 21.2.26
+- TypeScript 5.9.3
 
-```bash
-ng serve
+The Node.js and npm versions above are the versions used to verify this project.
+The Angular CLI is installed with the project, so a global Angular CLI install is
+not required.
+
+## Install and run
+
+From this directory (the one containing `package.json`), install the locked
+dependencies and start the development server:
+
+```sh
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open [http://localhost:5000/](http://localhost:5000/). The server reloads when
+source files change.
 
-## Code scaffolding
+## Build and tests
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```sh
+npm run build
+npm test -- --watch=false
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Project structure
 
-```bash
-ng generate --help
+```text
+angular-practice/
+├── src/
+│   ├── app/
+│   │   ├── task-list/
+│   │   │   ├── task.model.ts
+│   │   │   ├── task-list.ts
+│   │   │   ├── task-list.html
+│   │   │   ├── task-list.css
+│   │   │   └── task-list.spec.ts
+│   │   ├── app.ts
+│   │   ├── app.html
+│   │   ├── app.css
+│   │   ├── app.config.ts
+│   │   └── app.spec.ts
+│   ├── styles.css
+│   └── main.ts
+├── screenshots/
+│   ├── task-tracker-desktop.png
+│   └── task-tracker-mobile.png
+├── angular.json
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── README.md
 ```
 
-## Building
+`TaskList` owns the typed sample collection and filtering/completion behavior.
+Its template uses interpolation, property/event binding, and Angular's built-in
+`@for` and `@if` control flow.
 
-To build the project run:
+## Screenshots
 
-```bash
-ng build
-```
+**Desktop**
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+![Task tracker on desktop](./screenshots/task-tracker-desktop.png)
 
-## Running unit tests
+**Mobile**
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+![Task tracker on mobile](./screenshots/task-tracker-mobile.png)
