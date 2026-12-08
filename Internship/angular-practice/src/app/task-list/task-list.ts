@@ -1,5 +1,5 @@
 
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Task } from './task.model';
 
 type TaskStatusFilter = Task['status'] | 'All';
@@ -12,29 +12,10 @@ type TaskPriorityFilter = Task['priority'] | 'All';
   styleUrl: './task-list.css',
 })
 export class TaskList {
-  tasks: Task[] = [
-    {
-      id: 1,
-      title: 'Learn Angular',
-      description: 'Understand Angular components',
-      status: 'In Progress',
-      priority: 'High'
-    },
-    {
-      id: 2,
-      title: 'Practise TypeScript',
-      description: 'Work with interfaces and types',
-      status: 'Pending',
-      priority: 'Medium'
-    },
-    {
-      id: 3,
-      title: 'Build Task List',
-      description: 'Display tasks in the browser',
-      status: 'Completed',
-      priority: 'Low'
-    }
-  ];
+  @Input({ required: true }) tasks: Task[] = [];
+
+  @Output() readonly taskSelected = new EventEmitter<Task>();
+  @Output() readonly taskCompleted = new EventEmitter<Task>();
 
   statusFilter: TaskStatusFilter = 'All';
   priorityFilter: TaskPriorityFilter = 'All';
@@ -73,10 +54,11 @@ export class TaskList {
     }
   }
 
-  markCompleted(task: Task): void {
-    const taskToComplete = this.tasks.find((item) => item.id === task.id);
-    if (taskToComplete && taskToComplete.status !== 'Completed') {
-      taskToComplete.status = 'Completed';
-    }
+  selectTask(task: Task): void {
+    this.taskSelected.emit(task);
+  }
+
+  requestCompletion(task: Task): void {
+    this.taskCompleted.emit(task);
   }
 }

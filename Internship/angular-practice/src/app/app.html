@@ -5,5 +5,18 @@
     <p class="page-description">Keep track of what needs to get done.</p>
   </header>
 
-  <app-task-list></app-task-list>
+  <app-task-list
+    [tasks]="tasks"
+    (taskSelected)="selectTask($event)"
+    (taskCompleted)="completeTask($event)"
+  ></app-task-list>
+
+  @if (selectedTask; as task) {
+    <section class="selected-task" aria-labelledby="selected-task-heading" aria-live="polite">
+      <p class="eyebrow">Selected task</p>
+      <h2 id="selected-task-heading">{{ task.title }}</h2>
+      <p>{{ task.description }}</p>
+      <p class="selected-task-meta">{{ task.status }} · {{ task.priority }} priority</p>
+    </section>
+  }
 </main>

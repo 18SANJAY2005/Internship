@@ -19,7 +19,7 @@
         [value]="statusFilter"
         (change)="setStatusFilter(statusSelect.value)"
       >
-        <option value="All">All statuses</option>
+        <option value="All">All status</option>
         <option value="Pending">Pending</option>
         <option value="In Progress">In Progress</option>
         <option value="Completed">Completed</option>
@@ -59,18 +59,28 @@
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              [disabled]="task.status === 'Completed'"
-              [attr.aria-label]="
-                task.status === 'Completed'
-                  ? task.title + ' is completed'
-                  : 'Mark ' + task.title + ' as completed'
-              "
-              (click)="markCompleted(task)"
-            >
-              {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}
-            </button>
+            <div class="task-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                [attr.aria-label]="'View details for ' + task.title"
+                (click)="selectTask(task)"
+              >
+                View details
+              </button>
+              <button
+                type="button"
+                [disabled]="task.status === 'Completed'"
+                [attr.aria-label]="
+                  task.status === 'Completed'
+                    ? task.title + ' is completed'
+                    : 'Mark ' + task.title + ' as completed'
+                "
+                (click)="requestCompletion(task)"
+              >
+                {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}
+              </button>
+            </div>
           </article>
         </li>
       }

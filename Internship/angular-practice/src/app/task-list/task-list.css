@@ -146,6 +146,13 @@
   color: #075985;
 }
 
+.task-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .task-card button {
   flex: 0 0 auto;
   min-height: 2.6rem;
@@ -157,6 +164,12 @@
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.task-card .secondary-button {
+  border: 1px solid #cfd6e2;
+  background: #fff;
+  color: #344054;
 }
 
 .task-card button:disabled {
@@ -181,6 +194,10 @@
   }
 
   .task-card button {
+    width: 100%;
+  }
+
+  .task-actions {
     width: 100%;
   }
 }

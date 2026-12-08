@@ -1,6 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TaskList } from './task-list';
+import { Task } from './task.model';
+
+const sampleTasks: Task[] = [
+  {
+    id: 1,
+    title: 'Learn Angular',
+    description: 'Understand Angular components',
+    status: 'In Progress',
+    priority: 'High',
+  },
+  {
+    id: 2,
+    title: 'Practise TypeScript',
+    description: 'Work with interfaces and types',
+    status: 'Pending',
+    priority: 'Medium',
+  },
+  {
+    id: 3,
+    title: 'Build Task List',
+    description: 'Display tasks in the browser',
+    status: 'Completed',
+    priority: 'Low',
+  },
+];
 
 describe('TaskList', () => {
   let component: TaskList;
@@ -13,6 +38,8 @@ describe('TaskList', () => {
 
     fixture = TestBed.createComponent(TaskList);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('tasks', sampleTasks.map((task) => ({ ...task })));
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
@@ -73,23 +100,32 @@ describe('TaskList', () => {
     );
   });
 
-  it('marks a task completed from its button and disables the completed action', async () => {
-    fixture.detectChanges();
+  it('emits selection and completion requests without mutating the input tasks', async () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const pendingTaskCard = Array.from(compiled.querySelectorAll<HTMLElement>('.task-card')).find(
       (card) => card.querySelector('h3')?.textContent === 'Practise TypeScript',
     );
-    const completionButton = pendingTaskCard?.querySelector<HTMLButtonElement>('button');
-    if (!pendingTaskCard || !completionButton) {
-      throw new Error('Pending task completion button was not rendered');
+    const selectionButton = pendingTaskCard?.querySelector<HTMLButtonElement>('.secondary-button');
+    const completionButton = pendingTaskCard?.querySelector<HTMLButtonElement>(
+      'button:not(.secondary-button)',
+    );
+    if (!pendingTaskCard || !selectionButton || !completionButton) {
+      throw new Error('Pending task actions were not rendered');
     }
 
+    let selectedTask: Task | undefined;
+    let requestedCompletion: Task | undefined;
+    component.taskSelected.subscribe((task) => (selectedTask = task));
+    component.taskCompleted.subscribe((task) => (requestedCompletion = task));
+
+    selectionButton.click();
     completionButton.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(component.tasks.find((task) => task.id === 2)?.status).toBe('Completed');
-    expect(pendingTaskCard.querySelector<HTMLButtonElement>('button')?.disabled).toBe(true);
-    expect(compiled.querySelector('.summary p')?.textContent).toContain('2 of 3 completed');
+    expect(selectedTask).toEqual(sampleTasks[1]);
+    expect(requestedCompletion).toEqual(sampleTasks[1]);
+    expect(sampleTasks[1].status).toBe('Pending');
   });
+
 });

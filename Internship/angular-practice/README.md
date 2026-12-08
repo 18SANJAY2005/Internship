@@ -1,7 +1,8 @@
 # Angular Task Tracker
 
-A small, local Angular task-list app. Sample tasks are stored in memory in the
-`TaskList` component; there is no backend or API integration.
+A small, local Angular task-list app. The parent `App` owns the in-memory sample
+tasks. Its `TaskList` child receives tasks through a typed input and emits typed
+selection and completion events. There is no backend or API integration.
 
 ## Prerequisites and verified versions
 
@@ -64,8 +65,10 @@ angular-practice/
 └── README.md
 ```
 
-`TaskList` owns the typed sample collection and filtering/completion behavior.
-Its template uses interpolation, property/event binding, and Angular's built-in
+`App` owns the typed sample collection and applies completion requests. `TaskList`
+renders and filters the tasks it receives, then emits selection and completion
+events without mutating parent data. The selected task summary is rendered by the
+parent. Templates use interpolation, property/event binding, and Angular's built-in
 `@for` and `@if` control flow.
 
 ## Screenshots
