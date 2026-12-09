@@ -57,9 +57,42 @@ describe('App', () => {
     expect(app.tasks.find((task) => task.id === 2)?.status).toBe('Completed');
     expect(compiled.querySelector('.selected-task-meta')?.textContent).toContain('Completed');
     expect(
-      compiled.querySelector<HTMLButtonElement>(
-        '[aria-label="Practise TypeScript is completed"]',
-      )?.disabled,
+      compiled.querySelector<HTMLButtonElement>('[aria-label="Practise TypeScript is completed"]')
+        ?.disabled,
     ).toBe(true);
+  });
+
+  it('handles task-entry submission and displays the newly selected task', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const title = compiled.querySelector<HTMLInputElement>('#task-title');
+    const description = compiled.querySelector<HTMLTextAreaElement>('#task-description');
+    const priority = compiled.querySelector<HTMLSelectElement>('#task-priority');
+    const form = compiled.querySelector<HTMLFormElement>('.task-entry form');
+    if (!title || !description || !priority || !form) {
+      throw new Error('Task entry form was not rendered');
+    }
+
+    title.value = '  Review templates  ';
+    description.value = 'Check conditional rendering';
+    priority.value = 'High';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const createdTask = app.tasks[app.tasks.length - 1];
+    expect(createdTask).toEqual({
+      id: 4,
+      title: 'Review templates',
+      description: 'Check conditional rendering',
+      priority: 'High',
+      status: 'Pending',
+    });
+    expect(compiled.querySelector('.selected-task h2')?.textContent).toContain('Review templates');
+    expect(compiled.querySelector('.task-cards')?.textContent).toContain('Review templates');
   });
 });

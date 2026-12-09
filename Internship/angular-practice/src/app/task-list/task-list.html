@@ -1,91 +1,108 @@
-
 <section class="task-list" aria-labelledby="tasks-heading">
-  <div class="summary">
-    <div>
-      <h2 id="tasks-heading">My tasks</h2>
-      <p>{{ completedTaskCount }} of {{ tasks.length }} completed</p>
-    </div>
-    <span class="result-count" aria-live="polite">
-      {{ filteredTasks.length }} {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
-    </span>
-  </div>
-
-  <div class="filters" aria-label="Filter tasks">
-    <div class="filter-field">
-      <label for="status-filter">Status</label>
-      <select
-        #statusSelect
-        id="status-filter"
-        [value]="statusFilter"
-        (change)="setStatusFilter(statusSelect.value)"
-      >
-        <option value="All">All status</option>
-        <option value="Pending">Pending</option>
-        <option value="In Progress">In Progress</option>
-        <option value="Completed">Completed</option>
-      </select>
-    </div>
-
-    <div class="filter-field">
-      <label for="priority-filter">Priority</label>
-      <select
-        #prioritySelect
-        id="priority-filter"
-        [value]="priorityFilter"
-        (change)="setPriorityFilter(prioritySelect.value)"
-      >
-        <option value="All">All priorities</option>
-        <option value="High">High</option>
-        <option value="Medium">Medium</option>
-        <option value="Low">Low</option>
-      </select>
-    </div>
-  </div>
-
-  @if (filteredTasks.length > 0) {
-    <ul class="task-cards">
-      @for (task of filteredTasks; track task.id) {
-        <li>
-          <article class="task-card" [class.is-completed]="task.status === 'Completed'">
-            <div class="task-content">
-              <h3>{{ task.title }}</h3>
-              <p class="task-description">{{ task.description }}</p>
-              <div class="task-meta">
-                <span class="status" [class.status-completed]="task.status === 'Completed'">
-                  {{ task.status }}
-                </span>
-                <span [class]="'priority priority-' + task.priority.toLowerCase()">
-                  {{ task.priority }} priority
-                </span>
-              </div>
-            </div>
-            <div class="task-actions">
-              <button
-                type="button"
-                class="secondary-button"
-                [attr.aria-label]="'View details for ' + task.title"
-                (click)="selectTask(task)"
-              >
-                View details
-              </button>
-              <button
-                type="button"
-                [disabled]="task.status === 'Completed'"
-                [attr.aria-label]="
-                  task.status === 'Completed'
-                    ? task.title + ' is completed'
-                    : 'Mark ' + task.title + ' as completed'
-                "
-                (click)="requestCompletion(task)"
-              >
-                {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}
-              </button>
-            </div>
-          </article>
-        </li>
-      }
-    </ul>
+  @if (isLoading) {
+    <p role="status">Loading tasks...</p>
+  } @else if (errorMessage) {
+    <p role="alert">{{ errorMessage }}</p>
   } @else {
-    <p class="empty-state" role="status">No tasks match these filters. Try changing your selection.</p>
+    <div class="summary">
+      <div>
+        <h2 id="tasks-heading">My tasks</h2>
+        <p>{{ completedTaskCount }} of {{ tasks.length }} completed</p>
+      </div>
+      <span class="result-count" aria-live="polite">
+        {{ filteredTasks.length }} {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
+      </span>
+    </div>
+
+    <div class="filters" aria-label="Filter tasks">
+      <div class="filter-field">
+        <label for="status-filter">Status</label>
+        <select
+          #statusSelect
+          id="status-filter"
+          [value]="statusFilter"
+          (change)="setStatusFilter(statusSelect.value)"
+        >
+          <option value="All">All status</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="priority-filter">Priority</label>
+        <select
+          #prioritySelect
+          id="priority-filter"
+          [value]="priorityFilter"
+          (change)="setPriorityFilter(prioritySelect.value)"
+        >
+          <option value="All">All priorities</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+    </div>
+
+    @if (filteredTasks.length > 0) {
+      <ul class="task-cards">
+        @for (task of filteredTasks; track task.id) {
+          <li>
+            <article class="task-card" [class.is-completed]="task.status === 'Completed'">
+              <div class="task-content">
+                <h3>{{ task.title }}</h3>
+                <p class="task-description">{{ task.description }}</p>
+                <div class="task-meta">
+                  @switch (task.status) {
+                    @case ('Pending') {
+                      <span class="status status-pending">Pending</span>
+                    }
+                    @case ('In Progress') {
+                      <span class="status status-progress">In Progress</span>
+                    }
+                    @case ('Completed') {
+                      <span class="status status-completed">Completed</span>
+                    }
+                  }
+                  <span [class]="'priority priority-' + task.priority.toLowerCase()">
+                    {{ task.priority }} priority
+                  </span>
+                </div>
+              </div>
+              <div class="task-actions">
+                <button
+                  type="button"
+                  class="secondary-button"
+                  [attr.aria-label]="'View details for ' + task.title"
+                  (click)="selectTask(task)"
+                >
+                  View details
+                </button>
+                <button
+                  type="button"
+                  [disabled]="task.status === 'Completed'"
+                  [attr.aria-label]="
+                    task.status === 'Completed'
+                      ? task.title + ' is completed'
+                      : 'Mark ' + task.title + ' as completed'
+                  "
+                  (click)="requestCompletion(task)"
+                >
+                  {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}
+                </button>
+              </div>
+            </article>
+          </li>
+        }
+      </ul>
+    } @else if (tasks.length === 0) {
+      <p class="empty-state" role="status">You haven't created any tasks yet.</p>
+    } @else {
+      <p class="empty-state" role="status">
+        No tasks match these filters. Try changing your selection.
+      </p>
+    }
   }
 </section>

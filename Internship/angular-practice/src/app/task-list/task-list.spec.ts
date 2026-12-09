@@ -38,13 +38,47 @@ describe('TaskList', () => {
 
     fixture = TestBed.createComponent(TaskList);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('tasks', sampleTasks.map((task) => ({ ...task })));
+    fixture.componentRef.setInput(
+      'tasks',
+      sampleTasks.map((task) => ({ ...task })),
+    );
     fixture.detectChanges();
     await fixture.whenStable();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('shows loading and error states instead of the task list', () => {
+    const loadingFixture = TestBed.createComponent(TaskList);
+    loadingFixture.componentRef.setInput('tasks', sampleTasks);
+    loadingFixture.componentInstance.isLoading = true;
+    loadingFixture.detectChanges();
+    const loadingContent = loadingFixture.nativeElement as HTMLElement;
+
+    expect(loadingContent.querySelector('[role="status"]')?.textContent).toContain('Loading tasks');
+    expect(loadingContent.querySelector('.task-cards')).toBeNull();
+
+    const errorFixture = TestBed.createComponent(TaskList);
+    errorFixture.componentRef.setInput('tasks', sampleTasks);
+    errorFixture.componentInstance.errorMessage = 'Unable to load tasks';
+    errorFixture.detectChanges();
+    const errorContent = errorFixture.nativeElement as HTMLElement;
+
+    expect(errorContent.querySelector('[role="alert"]')?.textContent).toContain(
+      'Unable to load tasks',
+    );
+    expect(errorContent.querySelector('.task-cards')).toBeNull();
+  });
+
+  it('shows the empty-task state when there are no tasks', () => {
+    fixture.componentRef.setInput('tasks', []);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
+      "You haven't created any tasks yet",
+    );
   });
 
   it('shows all, pending, and completed tasks from the status filter', async () => {
@@ -127,5 +161,4 @@ describe('TaskList', () => {
     expect(requestedCompletion).toEqual(sampleTasks[1]);
     expect(sampleTasks[1].status).toBe('Pending');
   });
-
 });

@@ -1,55 +1,65 @@
-import { Component } from '@angular/core';
+
+import { Component, inject } from '@angular/core';
+
+import { TaskDetail } from './task-detail/task-detail';
+import { TaskEntry } from './task-entry/task-entry';
 import { TaskList } from './task-list/task-list';
-import { Task } from './task-list/task.model';
+
+import { Task, TaskDraft } from './task-list/task.model';
+import { TaskService } from './services/task';
 
 @Component({
   selector: 'app-root',
-  imports: [TaskList],
+  imports: [TaskDetail, TaskEntry, TaskList],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App {
-  tasks: Task[] = [
-    {
-      id: 1,
-      title: 'Learn Angular',
-      description: 'Understand Angular components',
-      status: 'In Progress',
-      priority: 'High',
-    },
-    {
-      id: 2,
-      title: 'Practise TypeScript',
-      description: 'Work with interfaces and types',
-      status: 'Pending',
-      priority: 'Medium',
-    },
-    {
-      id: 3,
-      title: 'Build Task List',
-      description: 'Display tasks in the browser',
-      status: 'Completed',
-      priority: 'Low',
-    },
-  ];
+
+  // Inject TaskService
+  private taskService = inject(TaskService);
+
+  // Retrieve tasks from the service
+  tasks: Task[] = this.taskService.getTasks();
 
   selectedTask: Task | null = null;
 
+  // Select a task
   selectTask(task: Task): void {
-    this.selectedTask = this.tasks.find((item) => item.id === task.id) ?? null;
+    this.selectedTask =
+      this.taskService.getTaskById(task.id) ?? null;
   }
 
+  // Complete a task
   completeTask(task: Task): void {
-    const taskToComplete = this.tasks.find((item) => item.id === task.id);
+    const taskToComplete =
+      this.taskService.getTaskById(task.id);
+
     if (!taskToComplete || taskToComplete.status === 'Completed') {
       return;
     }
 
-    const completedTask: Task = { ...taskToComplete, status: 'Completed' };
-    this.tasks = this.tasks.map((item) => (item.id === completedTask.id ? completedTask : item));
+    const completedTask: Task = {
+      ...taskToComplete,
+      status: 'Completed',
+    };
+
+    this.taskService.updateTask(completedTask);
+
+    this.tasks = this.taskService.getTasks();
 
     if (this.selectedTask?.id === completedTask.id) {
       this.selectedTask = completedTask;
     }
   }
+
+  // Create a task
+  createTask(draft: TaskDraft): void {
+    const task = this.taskService.addTask(draft);
+
+    this.tasks = this.taskService.getTasks();
+
+    this.selectedTask = task;
+  }
+
 }

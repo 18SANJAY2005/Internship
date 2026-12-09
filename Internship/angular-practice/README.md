@@ -42,7 +42,9 @@ npm test -- --watch=false
 angular-practice/
 ├── src/
 │   ├── app/
-│   │   ├── task-list/
+│   │   ├── task-detail/
+│   ├── task-entry/
+│   ├── task-list/
 │   │   │   ├── task.model.ts
 │   │   │   ├── task-list.ts
 │   │   │   ├── task-list.html
@@ -65,11 +67,12 @@ angular-practice/
 └── README.md
 ```
 
-`App` owns the typed sample collection and applies completion requests. `TaskList`
-renders and filters the tasks it receives, then emits selection and completion
-events without mutating parent data. The selected task summary is rendered by the
-parent. Templates use interpolation, property/event binding, and Angular's built-in
-`@for` and `@if` control flow.
+`App` owns the typed task collection and applies creation and completion events.
+`TaskEntry` emits a typed task draft, while `TaskList` renders and filters the tasks
+it receives and emits selection and completion events without mutating parent data.
+`TaskDetail` receives the selected task through an input. Templates use
+interpolation, property/event binding, and Angular's built-in `@if`, `@for`, and
+`@switch` control flow.
 
 ## Screenshots
 

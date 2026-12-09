@@ -1,6 +1,7 @@
 
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { Task } from './task.model';
+import { TaskService } from '../services/task';
 
 type TaskStatusFilter = Task['status'] | 'All';
 type TaskPriorityFilter = Task['priority'] | 'All';
@@ -12,6 +13,7 @@ type TaskPriorityFilter = Task['priority'] | 'All';
   styleUrl: './task-list.css',
 })
 export class TaskList {
+  private taskService = inject(TaskService);
   @Input({ required: true }) tasks: Task[] = [];
 
   @Output() readonly taskSelected = new EventEmitter<Task>();
@@ -61,4 +63,6 @@ export class TaskList {
   requestCompletion(task: Task): void {
     this.taskCompleted.emit(task);
   }
+  isLoading = false;
+  errorMessage: string | null = null;
 }

@@ -5,3 +5,5 @@ export interface Task {
   status: 'Pending' | 'In Progress' | 'Completed';
   priority: 'Low' | 'Medium' | 'High';
 }
+
+export type TaskDraft = Pick<Task, 'title' | 'description' | 'priority'>;

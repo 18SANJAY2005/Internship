@@ -1,0 +1,25 @@
+<section class="task-entry" aria-labelledby="task-entry-heading">
+  <h2 id="task-entry-heading">Add a task</h2>
+  <form
+    #taskForm
+    (submit)="createTask($event, title.value, description.value, priority.value, taskForm)"
+  >
+    <div class="form-field">
+      <label for="task-title">Title</label>
+      <input #title id="task-title" name="title" type="text" required maxlength="100" />
+    </div>
+    <div class="form-field">
+      <label for="task-description">Description</label>
+      <textarea #description id="task-description" name="description" rows="2"></textarea>
+    </div>
+    <div class="form-field">
+      <label for="task-priority">Priority</label>
+      <select #priority id="task-priority" name="priority">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+    </div>
+    <button type="submit">Create task</button>
+  </form>
+</section>
