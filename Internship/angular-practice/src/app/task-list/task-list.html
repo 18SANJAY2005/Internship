@@ -1,3 +1,4 @@
+
 <section class="task-list" aria-labelledby="tasks-heading">
   @if (isLoading) {
     <p role="status">Loading tasks...</p>
@@ -9,8 +10,10 @@
         <h2 id="tasks-heading">My tasks</h2>
         <p>{{ completedTaskCount }} of {{ tasks.length }} completed</p>
       </div>
+
       <span class="result-count" aria-live="polite">
-        {{ filteredTasks.length }} {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
+        {{ filteredTasks.length }}
+        {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
       </span>
     </div>
 
@@ -50,10 +53,17 @@
       <ul class="task-cards">
         @for (task of filteredTasks; track task.id) {
           <li>
-            <article class="task-card" [class.is-completed]="task.status === 'Completed'">
+            <article
+              class="task-card"
+              [class.is-completed]="task.status === 'Completed'"
+            >
               <div class="task-content">
                 <h3>{{ task.title }}</h3>
-                <p class="task-description">{{ task.description }}</p>
+
+                <p class="task-description">
+                  {{ task.description }}
+                </p>
+
                 <div class="task-meta">
                   @switch (task.status) {
                     @case ('Pending') {
@@ -66,11 +76,15 @@
                       <span class="status status-completed">Completed</span>
                     }
                   }
-                  <span [class]="'priority priority-' + task.priority.toLowerCase()">
+
+                  <span
+                    [class]="'priority priority-' + task.priority.toLowerCase()"
+                  >
                     {{ task.priority }} priority
                   </span>
                 </div>
               </div>
+
               <div class="task-actions">
                 <button
                   type="button"
@@ -80,17 +94,27 @@
                 >
                   View details
                 </button>
+
                 <button
                   type="button"
                   [disabled]="task.status === 'Completed'"
                   [attr.aria-label]="
-                    task.status === 'Completed'
-                      ? task.title + ' is completed'
-                      : 'Mark ' + task.title + ' as completed'
-                  "
+                  task.status === 'Completed'
+                  ? task.title + ' is completed'
+                  : 'Mark ' + task.title + ' as completed'
+  "
                   (click)="requestCompletion(task)"
                 >
                   {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="delete-button"
+                  [attr.aria-label]="'Delete ' + task.title"
+                  (click)="requestDeletion(task)"
+                >
+                  Delete
                 </button>
               </div>
             </article>
@@ -98,7 +122,9 @@
         }
       </ul>
     } @else if (tasks.length === 0) {
-      <p class="empty-state" role="status">You haven't created any tasks yet.</p>
+      <p class="empty-state" role="status">
+        You haven't created any tasks yet.
+      </p>
     } @else {
       <p class="empty-state" role="status">
         No tasks match these filters. Try changing your selection.

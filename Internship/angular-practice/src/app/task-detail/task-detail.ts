@@ -7,5 +7,5 @@ import { Task } from '../task-list/task.model';
   styleUrl: './task-detail.css',
 })
 export class TaskDetail {
-  @Input({ required: true }) task!: Task;
+  @Input() task: Task | null = null; 
 }

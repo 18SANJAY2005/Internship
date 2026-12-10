@@ -30,3 +30,21 @@
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+
+.empty-selection {
+  padding: 0.5rem 0;
+  text-align: center;
+}
+
+.empty-selection h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 1.1rem;
+}
+
+.empty-selection p {
+  margin: 0.5rem 0 0;
+  color: #647084;
+}
+

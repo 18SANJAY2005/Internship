@@ -11,6 +11,7 @@
     [tasks]="tasks"
     (taskSelected)="selectTask($event)"
     (taskCompleted)="completeTask($event)"
+    (taskDeleted)="onTaskDeleted($event)"
   ></app-task-list>
 
   @if (selectedTask; as task) {

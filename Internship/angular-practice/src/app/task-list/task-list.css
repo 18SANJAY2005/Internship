@@ -201,3 +201,12 @@
     width: 100%;
   }
 }
+
+.task-card .delete-button {
+  background: #dc2626;
+  color: #fff;
+}
+
+.task-card .delete-button:hover {
+  background: #b91c1c;
+}

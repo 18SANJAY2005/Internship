@@ -31,27 +31,19 @@ export class App {
   }
 
   // Complete a task
-  completeTask(task: Task): void {
-    const taskToComplete =
-      this.taskService.getTaskById(task.id);
+ completeTask(task: Task): void {
+  const completedTask = this.taskService.completeTask(task.id);
 
-    if (!taskToComplete || taskToComplete.status === 'Completed') {
-      return;
-    }
-
-    const completedTask: Task = {
-      ...taskToComplete,
-      status: 'Completed',
-    };
-
-    this.taskService.updateTask(completedTask);
-
-    this.tasks = this.taskService.getTasks();
-
-    if (this.selectedTask?.id === completedTask.id) {
-      this.selectedTask = completedTask;
-    }
+  if (!completedTask) {
+    return;
   }
+
+  this.tasks = this.taskService.getTasks();
+
+  if (this.selectedTask?.id === completedTask.id) {
+    this.selectedTask = completedTask;
+  }
+}
 
   // Create a task
   createTask(draft: TaskDraft): void {
@@ -61,5 +53,21 @@ export class App {
 
     this.selectedTask = task;
   }
+  onTaskDeleted(id: number): void {
+  const confirmed = confirm('Are you sure you want to delete this task?');
+
+  if (!confirmed) {
+    return;
+  }
+
+  this.taskService.deleteTask(id);
+
+  if (this.selectedTask?.id === id) {
+    this.selectedTask = null;
+  }
+
+  this.tasks = this.taskService.getTasks();
+}
+
 
 }

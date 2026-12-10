@@ -1,6 +1,25 @@
-<section class="selected-task" aria-labelledby="selected-task-heading" aria-live="polite">
-  <p class="eyebrow">Selected task</p>
-  <h2 id="selected-task-heading">{{ task.title }}</h2>
-  <p>{{ task.description }}</p>
-  <p class="selected-task-meta">{{ task.status }} · {{ task.priority }} priority</p>
+
+<section
+  class="selected-task"
+  aria-labelledby="selected-task-heading"
+  aria-live="polite"
+>
+  @if (task) {
+    <p class="eyebrow">Selected task</p>
+
+    <h2 id="selected-task-heading">
+      {{ task.title }}
+    </h2>
+
+    <p>{{ task.description }}</p>
+
+    <p class="selected-task-meta">
+      {{ task.status }} · {{ task.priority }} priority
+    </p>
+  } @else {
+    <div class="empty-selection">
+      <h2 id="selected-task-heading">No task selected</h2>
+      <p>Select a task from the list to view its details.</p>
+    </div>
+  }
 </section>

@@ -161,4 +161,17 @@ describe('TaskList', () => {
     expect(requestedCompletion).toEqual(sampleTasks[1]);
     expect(sampleTasks[1].status).toBe('Pending');
   });
+
+it('emits the task ID when deletion is requested', () => {
+  let deletedTaskId: number | undefined;
+
+  component.taskDeleted.subscribe(
+    (id) => (deletedTaskId = id)
+  );
+
+  component.requestDeletion(sampleTasks[1]);
+
+  expect(deletedTaskId).toBe(2);
+});
+
 });

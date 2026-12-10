@@ -76,4 +76,19 @@ export class TaskService {
     this.tasks = this.tasks.filter(task => task.id !== id);
   }
 
+  completeTask(id: number): Task | null {
+  const task = this.getTaskById(id);
+
+  if (!task || task.status === 'Completed') {
+    return null;
+  }
+
+  const completedTask: Task = {
+    ...task,
+    status: 'Completed',
+  };
+
+  return this.updateTask(completedTask);
+}
+
 }

@@ -1,7 +1,6 @@
 
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Task } from './task.model';
-import { TaskService } from '../services/task';
 
 type TaskStatusFilter = Task['status'] | 'All';
 type TaskPriorityFilter = Task['priority'] | 'All';
@@ -13,25 +12,36 @@ type TaskPriorityFilter = Task['priority'] | 'All';
   styleUrl: './task-list.css',
 })
 export class TaskList {
-  private taskService = inject(TaskService);
   @Input({ required: true }) tasks: Task[] = [];
 
   @Output() readonly taskSelected = new EventEmitter<Task>();
   @Output() readonly taskCompleted = new EventEmitter<Task>();
+  @Output() readonly taskDeleted = new EventEmitter<number>();
 
   statusFilter: TaskStatusFilter = 'All';
   priorityFilter: TaskPriorityFilter = 'All';
 
+  isLoading = false;
+  errorMessage: string | null = null;
+
   get filteredTasks(): Task[] {
     return this.tasks.filter((task) => {
-      const matchesStatus = this.statusFilter === 'All' || task.status === this.statusFilter;
-      const matchesPriority = this.priorityFilter === 'All' || task.priority === this.priorityFilter;
+      const matchesStatus =
+        this.statusFilter === 'All' ||
+        task.status === this.statusFilter;
+
+      const matchesPriority =
+        this.priorityFilter === 'All' ||
+        task.priority === this.priorityFilter;
+
       return matchesStatus && matchesPriority;
     });
   }
 
   get completedTaskCount(): number {
-    return this.tasks.filter((task) => task.status === 'Completed').length;
+    return this.tasks.filter(
+      (task) => task.status === 'Completed'
+    ).length;
   }
 
   setStatusFilter(value: string): void {
@@ -63,6 +73,8 @@ export class TaskList {
   requestCompletion(task: Task): void {
     this.taskCompleted.emit(task);
   }
-  isLoading = false;
-  errorMessage: string | null = null;
+
+  requestDeletion(task: Task): void {
+    this.taskDeleted.emit(task.id);
+  }
 }
