@@ -97,12 +97,21 @@
 
                 <button
                   type="button"
+                  class="secondary-button"
+                  [attr.aria-label]="'Edit ' + task.title"
+                  (click)="requestEdit(task)"
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
                   [disabled]="task.status === 'Completed'"
                   [attr.aria-label]="
-                  task.status === 'Completed'
-                  ? task.title + ' is completed'
-                  : 'Mark ' + task.title + ' as completed'
-  "
+                    task.status === 'Completed'
+                      ? task.title + ' is completed'
+                      : 'Mark ' + task.title + ' as completed'
+                  "
                   (click)="requestCompletion(task)"
                 >
                   {{ task.status === 'Completed' ? 'Completed' : 'Mark completed' }}

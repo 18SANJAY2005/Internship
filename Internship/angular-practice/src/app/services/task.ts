@@ -33,12 +33,13 @@ export class TaskService {
 
   // Retrieve all tasks
   getTasks(): Task[] {
-    return [...this.tasks];
+    return this.tasks.map(task => ({ ...task }));
   }
 
   // Retrieve one task using its ID
   getTaskById(id: number): Task | undefined {
-    return this.tasks.find(task => task.id === id);
+    const task = this.tasks.find(item => item.id === id);
+    return task ? { ...task } : undefined;
   }
 
   // Add a new task
@@ -49,26 +50,32 @@ export class TaskService {
       status: 'Pending',
     };
 
-    this.tasks = [...this.tasks, task];
+    this.tasks = [...this.tasks, { ...task }];
 
-    return task;
+    return { ...task };
   }
 
   // Update an existing task
-  updateTask(updatedTask: Task): Task | null {
+  updateTask(id: number, changes: Partial<Omit<Task, 'id'>>): Task | null {
     const index = this.tasks.findIndex(
-      task => task.id === updatedTask.id
+      task => task.id === id
     );
 
     if (index === -1) {
       return null;
     }
 
+    const updatedTask: Task = {
+      ...this.tasks[index],
+      ...changes,
+      id,
+    };
+
     this.tasks = this.tasks.map(task =>
-      task.id === updatedTask.id ? updatedTask : task
+      task.id === id ? updatedTask : task
     );
 
-    return updatedTask;
+    return { ...updatedTask };
   }
 
   // Delete a task
@@ -77,18 +84,13 @@ export class TaskService {
   }
 
   completeTask(id: number): Task | null {
-  const task = this.getTaskById(id);
+    const task = this.getTaskById(id);
 
-  if (!task || task.status === 'Completed') {
-    return null;
+    if (!task || task.status === 'Completed') {
+      return null;
+    }
+
+    return this.updateTask(id, { status: 'Completed' });
   }
-
-  const completedTask: Task = {
-    ...task,
-    status: 'Completed',
-  };
-
-  return this.updateTask(completedTask);
-}
 
 }

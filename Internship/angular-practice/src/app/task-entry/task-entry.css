@@ -46,6 +46,12 @@
   resize: vertical;
 }
 
+.validation-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.82rem;
+}
+
 .task-entry button {
   align-self: end;
   min-height: 2.75rem;
@@ -57,6 +63,18 @@
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+}
+
+.form-actions {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.task-entry .cancel-button {
+  border: 1px solid #cfd6e2;
+  background: #fff;
+  color: #475467;
 }
 
 @media (max-width: 540px) {

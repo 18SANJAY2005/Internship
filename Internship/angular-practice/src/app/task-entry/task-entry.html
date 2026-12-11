@@ -1,25 +1,93 @@
+
 <section class="task-entry" aria-labelledby="task-entry-heading">
-  <h2 id="task-entry-heading">Add a task</h2>
+
+  <h2 id="task-entry-heading">
+    {{ editingTask ? 'Edit task' : 'Add a task' }}
+  </h2>
+
   <form
     #taskForm
-    (submit)="createTask($event, title.value, description.value, priority.value, taskForm)"
+    (submit)="submitTask(
+      $event,
+      title.value,
+      description.value,
+      priority.value,
+      taskForm
+    )"
   >
+
     <div class="form-field">
       <label for="task-title">Title</label>
-      <input #title id="task-title" name="title" type="text" required maxlength="100" />
+
+      <input
+        #title
+        id="task-title"
+        name="title"
+        type="text"
+        required
+        maxlength="100"
+        [value]="editingTask?.title ?? ''"
+        [attr.aria-invalid]="titleError ? 'true' : null"
+        [attr.aria-describedby]="titleError ? 'task-title-error' : null"
+      />
+
+      @if (titleError) {
+        <p id="task-title-error" class="validation-error" role="alert">
+          {{ titleError }}
+        </p>
+      }
     </div>
+
     <div class="form-field">
       <label for="task-description">Description</label>
-      <textarea #description id="task-description" name="description" rows="2"></textarea>
+
+      <textarea
+        #description
+        id="task-description"
+        name="description"
+        rows="2"
+        [value]="editingTask?.description ?? ''"
+      ></textarea>
     </div>
+
     <div class="form-field">
       <label for="task-priority">Priority</label>
-      <select #priority id="task-priority" name="priority">
+
+      <select
+        #priority
+        id="task-priority"
+        name="priority"
+        [value]="editingTask?.priority ?? 'Medium'"
+        [attr.aria-invalid]="priorityError ? 'true' : null"
+        [attr.aria-describedby]="priorityError ? 'task-priority-error' : null"
+      >
         <option value="Low">Low</option>
-        <option value="Medium" selected>Medium</option>
+        <option value="Medium">Medium</option>
         <option value="High">High</option>
       </select>
+
+      @if (priorityError) {
+        <p id="task-priority-error" class="validation-error" role="alert">
+          {{ priorityError }}
+        </p>
+      }
     </div>
-    <button type="submit">Create task</button>
+
+    <div class="form-actions">
+      <button type="submit">
+        {{ editingTask ? 'Update Task' : 'Create Task' }}
+      </button>
+
+      @if (editingTask) {
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="cancelEdit(taskForm)"
+        >
+          Cancel
+        </button>
+      }
+    </div>
+
   </form>
 </section>

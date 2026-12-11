@@ -95,4 +95,84 @@ describe('App', () => {
     expect(compiled.querySelector('.selected-task h2')?.textContent).toContain('Review templates');
     expect(compiled.querySelector('.task-cards')?.textContent).toContain('Review templates');
   });
+
+  it('loads a task into the entry form and updates it through the service', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const editButton = compiled.querySelector<HTMLButtonElement>(
+      '[aria-label="Edit Practise TypeScript"]',
+    );
+    if (!editButton) {
+      throw new Error('Edit button was not rendered');
+    }
+
+    editButton.click();
+    fixture.detectChanges();
+
+    const title = compiled.querySelector<HTMLInputElement>('#task-title');
+    const description = compiled.querySelector<HTMLTextAreaElement>('#task-description');
+    const priority = compiled.querySelector<HTMLSelectElement>('#task-priority');
+    const form = compiled.querySelector<HTMLFormElement>('.task-entry form');
+    if (!title || !description || !priority || !form) {
+      throw new Error('Task entry edit form was not rendered');
+    }
+
+    expect(title.value).toBe('Practise TypeScript');
+    expect(compiled.querySelector('#task-entry-heading')?.textContent).toContain('Edit task');
+
+    title.value = 'Practise Angular';
+    description.value = 'Use standalone components';
+    priority.value = 'High';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(app.tasks.find((task) => task.id === 2)).toEqual({
+      id: 2,
+      title: 'Practise Angular',
+      description: 'Use standalone components',
+      status: 'Pending',
+      priority: 'High',
+    });
+    expect(compiled.querySelector('.task-cards')?.textContent).toContain('Practise Angular');
+  });
+
+  it('cancels editing without changing the task', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const editButton = compiled.querySelector<HTMLButtonElement>(
+      '[aria-label="Edit Practise TypeScript"]',
+    );
+    if (!editButton) {
+      throw new Error('Edit button was not rendered');
+    }
+
+    editButton.click();
+    fixture.detectChanges();
+
+    const title = compiled.querySelector<HTMLInputElement>('#task-title');
+    const cancelButton = Array.from(
+      compiled.querySelectorAll<HTMLButtonElement>('button'),
+    ).find((button) => button.textContent?.trim() === 'Cancel');
+    if (!title || !cancelButton) {
+      throw new Error('Edit cancel controls were not rendered');
+    }
+
+    title.value = 'Unsaved task title';
+    cancelButton.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(app.editingTask).toBeNull();
+    expect(app.tasks.find((task) => task.id === 2)?.title).toBe('Practise TypeScript');
+    expect(compiled.querySelector('#task-entry-heading')?.textContent).toContain('Add a task');
+  });
 });

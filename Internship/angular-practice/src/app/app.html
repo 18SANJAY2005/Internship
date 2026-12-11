@@ -1,20 +1,31 @@
+
 <main class="page">
   <header class="page-header">
     <p class="eyebrow">Stay focused</p>
     <h1>Task Tracker</h1>
-    <p class="page-description">Keep track of what needs to get done.</p>
+    <p class="page-description">
+      Keep track of what needs to get done.
+    </p>
   </header>
 
-  <app-task-entry (taskCreated)="createTask($event)"></app-task-entry>
+  <app-task-entry
+    [editingTask]="editingTask"
+    (taskCreated)="createTask($event)"
+    (taskUpdated)="updateTask($event)"
+    (taskEditCancelled)="cancelEdit()"
+  ></app-task-entry>
 
   <app-task-list
     [tasks]="tasks"
     (taskSelected)="selectTask($event)"
     (taskCompleted)="completeTask($event)"
     (taskDeleted)="onTaskDeleted($event)"
+    (taskEditRequested)="editTask($event)"
   ></app-task-list>
 
   @if (selectedTask; as task) {
-    <app-task-detail [task]="task"></app-task-detail>
+    <app-task-detail
+      [task]="task"
+    ></app-task-detail>
   }
 </main>

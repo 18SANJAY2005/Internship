@@ -18,6 +18,9 @@ export class TaskList {
   @Output() readonly taskCompleted = new EventEmitter<Task>();
   @Output() readonly taskDeleted = new EventEmitter<number>();
 
+  // New output for editing a task.
+  @Output() readonly taskEditRequested = new EventEmitter<Task>();
+
   statusFilter: TaskStatusFilter = 'All';
   priorityFilter: TaskPriorityFilter = 'All';
 
@@ -76,5 +79,10 @@ export class TaskList {
 
   requestDeletion(task: Task): void {
     this.taskDeleted.emit(task.id);
+  }
+
+  // Request the parent to edit the selected task.
+  requestEdit(task: Task): void {
+    this.taskEditRequested.emit(task);
   }
 }
