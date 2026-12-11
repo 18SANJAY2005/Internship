@@ -66,13 +66,15 @@ angular-practice/
 ├── tsconfig.json
 └── README.md
 ```
+The `App` component acts as the parent component and coordinates communication between child components and the `TaskService`.
 
-`App` owns the typed task collection and applies creation and completion events.
-`TaskEntry` emits a typed task draft, while `TaskList` renders and filters the tasks
-it receives and emits selection and completion events without mutating parent data.
-`TaskDetail` receives the selected task through an input. Templates use
-interpolation, property/event binding, and Angular's built-in `@if`, `@for`, and
-`@switch` control flow.
+The `TaskService` is provided at the root level and manages the application's in-memory task collection. It provides methods to retrieve, add, update, find and delete tasks.
+
+`TaskEntry` collects and validates user input before emitting a typed task draft. `TaskList` receives tasks through a typed input and emits events for task selection, completion and deletion. `TaskDetail` receives the selected task through an input and displays its information.
+
+The application uses Angular dependency injection to access the service, TypeScript interfaces and type aliases for type safety, and Angular's built-in `@if`, `@for` and `@switch` control flow in templates.
+
+There is no backend or API integration. Task data is stored in memory and resets when the application is refreshed.
 
 ## Screenshots
 
