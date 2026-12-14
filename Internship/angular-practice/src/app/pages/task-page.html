@@ -1,0 +1,13 @@
+<app-task-list
+  [tasks]="tasks"
+  [statusFilter]="statusFilter"
+  [priorityFilter]="priorityFilter"
+  [searchTerm]="searchTerm"
+  (statusFilterChanged)="setStatusFilter($event)"
+  (priorityFilterChanged)="setPriorityFilter($event)"
+  (searchTermChanged)="setSearchTerm($event)"
+  (taskSelected)="viewTask($event)"
+  (taskEditRequested)="editTask($event)"
+  (taskCompleted)="completeTask($event)"
+  (taskDeleted)="deleteTask($event)"
+></app-task-list>

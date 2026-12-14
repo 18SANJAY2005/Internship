@@ -1,4 +1,3 @@
-
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Task } from './task.model';
 
@@ -13,22 +12,30 @@ type TaskPriorityFilter = Task['priority'] | 'All';
 })
 export class TaskList {
   @Input({ required: true }) tasks: Task[] = [];
+  @Input() statusFilter: TaskStatusFilter = 'All';
+  @Input() priorityFilter: TaskPriorityFilter = 'All';
+  @Input() searchTerm = '';
 
   @Output() readonly taskSelected = new EventEmitter<Task>();
   @Output() readonly taskCompleted = new EventEmitter<Task>();
   @Output() readonly taskDeleted = new EventEmitter<number>();
-
-  // New output for editing a task.
   @Output() readonly taskEditRequested = new EventEmitter<Task>();
 
-  statusFilter: TaskStatusFilter = 'All';
-  priorityFilter: TaskPriorityFilter = 'All';
+  @Output() readonly statusFilterChanged =
+    new EventEmitter<TaskStatusFilter>();
+
+  @Output() readonly priorityFilterChanged =
+    new EventEmitter<TaskPriorityFilter>();
+
+  @Output() readonly searchTermChanged = new EventEmitter<string>();
 
   isLoading = false;
   errorMessage: string | null = null;
 
   get filteredTasks(): Task[] {
-    return this.tasks.filter((task) => {
+    const search = this.searchTerm.trim().toLowerCase();
+
+    return this.tasks.filter(task => {
       const matchesStatus =
         this.statusFilter === 'All' ||
         task.status === this.statusFilter;
@@ -37,13 +44,18 @@ export class TaskList {
         this.priorityFilter === 'All' ||
         task.priority === this.priorityFilter;
 
-      return matchesStatus && matchesPriority;
+      const matchesSearch =
+        !search ||
+        task.title.toLowerCase().includes(search) ||
+        task.description.toLowerCase().includes(search);
+
+      return matchesStatus && matchesPriority && matchesSearch;
     });
   }
 
   get completedTaskCount(): number {
     return this.tasks.filter(
-      (task) => task.status === 'Completed'
+      task => task.status === 'Completed'
     ).length;
   }
 
@@ -53,7 +65,7 @@ export class TaskList {
       case 'Pending':
       case 'In Progress':
       case 'Completed':
-        this.statusFilter = value;
+        this.statusFilterChanged.emit(value);
         break;
     }
   }
@@ -64,9 +76,13 @@ export class TaskList {
       case 'Low':
       case 'Medium':
       case 'High':
-        this.priorityFilter = value;
+        this.priorityFilterChanged.emit(value);
         break;
     }
+  }
+
+  setSearchTerm(value: string): void {
+    this.searchTermChanged.emit(value);
   }
 
   selectTask(task: Task): void {
@@ -81,7 +97,6 @@ export class TaskList {
     this.taskDeleted.emit(task.id);
   }
 
-  // Request the parent to edit the selected task.
   requestEdit(task: Task): void {
     this.taskEditRequested.emit(task);
   }

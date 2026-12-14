@@ -61,14 +61,25 @@
   font-weight: 600;
 }
 
+.filter-field input,
 .filter-field select {
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid #cfd6e2;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #172033;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #333333;
+  font-size: 12px;
+  font-family: inherit;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.filter-field input:focus,
+.filter-field select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
 }
 
 .task-cards {

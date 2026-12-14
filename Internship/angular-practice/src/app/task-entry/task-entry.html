@@ -1,93 +1,53 @@
-
 <section class="task-entry" aria-labelledby="task-entry-heading">
-
   <h2 id="task-entry-heading">
     {{ editingTask ? 'Edit task' : 'Add a task' }}
   </h2>
 
-  <form
-    #taskForm
-    (submit)="submitTask(
-      $event,
-      title.value,
-      description.value,
-      priority.value,
-      taskForm
-    )"
-  >
-
+  <form [formGroup]="form" (ngSubmit)="submitTask()" novalidate>
     <div class="form-field">
       <label for="task-title">Title</label>
-
       <input
-        #title
         id="task-title"
-        name="title"
         type="text"
-        required
-        maxlength="100"
-        [value]="editingTask?.title ?? ''"
-        [attr.aria-invalid]="titleError ? 'true' : null"
-        [attr.aria-describedby]="titleError ? 'task-title-error' : null"
+        formControlName="title"
+        [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
+        aria-describedby="task-title-error"
       />
-
-      @if (titleError) {
-        <p id="task-title-error" class="validation-error" role="alert">
-          {{ titleError }}
-        </p>
+      @if (form.controls.title.touched && form.controls.title.hasError('required')) {
+        <p id="task-title-error" class="validation-error" role="alert">A task title is required.</p>
+      } @else if (form.controls.title.touched && form.controls.title.hasError('pattern')) {
+        <p id="task-title-error" class="validation-error" role="alert">Enter a task title that contains text.</p>
+      } @else if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
+        <p id="task-title-error" class="validation-error" role="alert">Title must be 100 characters or fewer.</p>
+      } @else if (form.controls.title.touched && form.controls.title.hasError('duplicate')) {
+        <p id="task-title-error" class="validation-error" role="alert">A task with this title already exists.</p>
       }
     </div>
 
     <div class="form-field">
       <label for="task-description">Description</label>
-
-      <textarea
-        #description
-        id="task-description"
-        name="description"
-        rows="2"
-        [value]="editingTask?.description ?? ''"
-      ></textarea>
+      <textarea id="task-description" rows="2" formControlName="description"></textarea>
+      @if (form.controls.description.touched && form.controls.description.hasError('maxlength')) {
+        <p class="validation-error" role="alert">Description must be 500 characters or fewer.</p>
+      }
     </div>
 
     <div class="form-field">
       <label for="task-priority">Priority</label>
-
-      <select
-        #priority
-        id="task-priority"
-        name="priority"
-        [value]="editingTask?.priority ?? 'Medium'"
-        [attr.aria-invalid]="priorityError ? 'true' : null"
-        [attr.aria-describedby]="priorityError ? 'task-priority-error' : null"
-      >
+      <select id="task-priority" formControlName="priority">
         <option value="Low">Low</option>
         <option value="Medium">Medium</option>
         <option value="High">High</option>
       </select>
-
-      @if (priorityError) {
-        <p id="task-priority-error" class="validation-error" role="alert">
-          {{ priorityError }}
-        </p>
-      }
     </div>
 
     <div class="form-actions">
-      <button type="submit">
+      <button type="submit" [disabled]="submitted && form.invalid">
         {{ editingTask ? 'Update Task' : 'Create Task' }}
       </button>
-
       @if (editingTask) {
-        <button
-          type="button"
-          class="cancel-button"
-          (click)="cancelEdit(taskForm)"
-        >
-          Cancel
-        </button>
+        <button type="button" class="cancel-button" (click)="cancelEdit()">Cancel</button>
       }
     </div>
-
   </form>
 </section>

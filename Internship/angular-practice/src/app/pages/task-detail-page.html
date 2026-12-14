@@ -1,0 +1,22 @@
+<section class="task-detail" aria-live="polite">
+  @if (task) {
+    <p class="eyebrow">Task details</p>
+    <h2>{{ task.title }}</h2>
+    <p>{{ task.description || 'No description provided.' }}</p>
+    <p class="selected-task-meta">{{ task.status }} · {{ task.priority }} priority</p>
+    <div class="task-actions">
+      <button type="button" (click)="editTask()">Edit task</button>
+      <a routerLink="/tasks">Back to tasks</a>
+    </div>
+  } @else {
+    <div class="empty-selection">
+      <h2>{{ invalidId ? 'Invalid task URL' : 'Task not found' }}</h2>
+      <p>
+        {{ invalidId
+          ? 'Task IDs must be positive whole numbers.'
+          : 'This task does not exist or may have been deleted.' }}
+      </p>
+      <a routerLink="/tasks">Return to tasks</a>
+    </div>
+  }
+</section>

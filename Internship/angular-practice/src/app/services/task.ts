@@ -36,6 +36,14 @@ export class TaskService {
     return this.tasks.map(task => ({ ...task }));
   }
 
+  hasDuplicateTitle(title: string, excludeId?: number): boolean {
+    const normalized = title.trim().toLocaleLowerCase();
+    return this.tasks.some(task =>
+      task.id !== excludeId &&
+      task.title.trim().toLocaleLowerCase() === normalized,
+    );
+  }
+
   // Retrieve one task using its ID
   getTaskById(id: number): Task | undefined {
     const task = this.tasks.find(item => item.id === id);

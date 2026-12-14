@@ -1,0 +1,13 @@
+@if (notFound) {
+  <section class="empty-selection" role="alert">
+    <h2>Task not found</h2>
+    <p>The task cannot be edited because it does not exist.</p>
+  </section>
+} @else {
+  <app-task-entry
+    [editingTask]="editingTask"
+    (taskCreated)="createTask($event)"
+    (taskUpdated)="updateTask($event)"
+    (taskEditCancelled)="cancelEdit()"
+  ></app-task-entry>
+}

@@ -1,5 +1,6 @@
 
 <main class="page">
+
   <header class="page-header">
     <p class="eyebrow">Stay focused</p>
     <h1>Task Tracker</h1>
@@ -8,24 +9,23 @@
     </p>
   </header>
 
-  <app-task-entry
-    [editingTask]="editingTask"
-    (taskCreated)="createTask($event)"
-    (taskUpdated)="updateTask($event)"
-    (taskEditCancelled)="cancelEdit()"
-  ></app-task-entry>
+  <nav class="navigation">
+    <a
+      routerLink="/tasks"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      All Tasks
+    </a>
 
-  <app-task-list
-    [tasks]="tasks"
-    (taskSelected)="selectTask($event)"
-    (taskCompleted)="completeTask($event)"
-    (taskDeleted)="onTaskDeleted($event)"
-    (taskEditRequested)="editTask($event)"
-  ></app-task-list>
+    <a
+      routerLink="/tasks/new"
+      routerLinkActive="active"
+    >
+      Create Task
+    </a>
+  </nav>
 
-  @if (selectedTask; as task) {
-    <app-task-detail
-      [task]="task"
-    ></app-task-detail>
-  }
-</main>
+  <router-outlet></router-outlet>
+
+</main>`
