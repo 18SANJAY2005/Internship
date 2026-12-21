@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+
 import { Task } from '../task-list/task.model';
 
 @Component({
@@ -7,5 +8,5 @@ import { Task } from '../task-list/task.model';
   styleUrl: './task-detail.css',
 })
 export class TaskDetail {
-  @Input() task: Task | null = null; 
+  @Input() task: Task | null = null;
 }

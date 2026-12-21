@@ -1,9 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Store } from '@ngrx/store';
 
 import { TaskList } from '../task-list/task-list';
-import { TaskService } from '../services/task';
 import { Task } from '../task-list/task.model';
+import { TaskService } from '../services/task';
+import { completeTask, deleteTask, loadTasks } from '../store/task.actions';
+import {
+  selectFilteredTasks,
+  selectTasksError,
+  selectTasksLoading,
+} from '../store/task.selectors';
 
 type TaskStatusFilter = Task['status'] | 'All';
 type TaskPriorityFilter = Task['priority'] | 'All';
@@ -14,38 +23,80 @@ type TaskPriorityFilter = Task['priority'] | 'All';
   templateUrl: './task-page.html',
 })
 export class TasksPage {
-  private readonly taskService = inject(TaskService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly store = inject(Store);
+  private readonly taskService = inject(TaskService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
-  tasks = this.taskService.getTasks();
+  readonly tasks = signal<Task[]>([]);
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
   statusFilter: TaskStatusFilter = 'All';
   priorityFilter: TaskPriorityFilter = 'All';
   searchTerm = '';
 
   constructor() {
-    this.route.queryParamMap.subscribe(params => {
-      const status = params.get('status');
-      const priority = params.get('priority');
-      const search = params.get('search');
+    this.store.dispatch(loadTasks());
 
-      this.statusFilter =
-        status === 'Pending' ||
-        status === 'In Progress' ||
-        status === 'Completed'
-          ? status
-          : 'All';
+    this.store.select(selectTasksLoading).pipe(
+      tap(isLoading => {
+        this.isLoading.set(isLoading);
+        this.changeDetectorRef.markForCheck();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
 
-      this.priorityFilter =
-        priority === 'Low' ||
-        priority === 'Medium' ||
-        priority === 'High'
-          ? priority
-          : 'All';
+    this.store.select(selectTasksError).pipe(
+      tap(error => {
+        this.errorMessage.set(error);
+        this.changeDetectorRef.markForCheck();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
 
-      this.searchTerm = search ?? '';
-    });
+    const searchFromRoute$ = this.route.queryParamMap.pipe(
+      startWith(this.route.snapshot.queryParamMap),
+      map(params => {
+        const status = params.get('status');
+        const priority = params.get('priority');
+
+        this.statusFilter =
+          status === 'Pending' ||
+          status === 'In Progress' ||
+          status === 'Completed'
+            ? status
+            : 'All';
+
+        this.priorityFilter =
+          priority === 'Low' ||
+          priority === 'Medium' ||
+          priority === 'High'
+            ? priority
+            : 'All';
+
+        this.searchTerm = params.get('search') ?? '';
+        return this.searchTerm;
+      }),
+      distinctUntilChanged(),
+    );
+
+    searchFromRoute$.pipe(
+      switchMap(search =>
+        this.store.select(selectFilteredTasks(
+          this.statusFilter,
+          this.priorityFilter,
+          search,
+        )),
+      ),
+      tap(tasks => {
+        this.tasks.set(tasks);
+        this.changeDetectorRef.markForCheck();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
   }
 
   setStatusFilter(status: TaskStatusFilter): void {
@@ -91,11 +142,11 @@ export class TasksPage {
 
   completeTask(task: Task): void {
     this.taskService.completeTask(task.id);
-    this.tasks = this.taskService.getTasks();
+    this.store.dispatch(completeTask({ id: task.id }));
   }
 
   deleteTask(id: number): void {
     this.taskService.deleteTask(id);
-    this.tasks = this.taskService.getTasks();
+    this.store.dispatch(deleteTask({ id }));
   }
 }

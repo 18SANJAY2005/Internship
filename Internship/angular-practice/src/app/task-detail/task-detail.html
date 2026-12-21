@@ -16,10 +16,23 @@
     <p class="selected-task-meta">
       {{ task.status }} · {{ task.priority }} priority
     </p>
+    @if (task.startDate || task.dueDate) {
+      <p class="selected-task-meta">
+        @if (task.startDate) { Start: {{ task.startDate }} }
+        @if (task.startDate && task.dueDate) { · }
+        @if (task.dueDate) { Due: {{ task.dueDate }} }
+      </p>
+    }
+    @if (task.tags?.length) {
+      <p class="selected-task-meta">Tags: {{ task.tags?.join(', ') }}</p>
+    }
   } @else {
     <div class="empty-selection">
       <h2 id="selected-task-heading">No task selected</h2>
       <p>Select a task from the list to view its details.</p>
     </div>
   }
+  <div class="projected-content">
+  <ng-content></ng-content>
+  </div>
 </section>

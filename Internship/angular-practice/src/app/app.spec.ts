@@ -21,4 +21,11 @@ describe('App', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Task Tracker');
     expect(element.querySelectorAll('nav a')).toHaveLength(2);
   });
+
+  it('defines create, detail, edit and list route flows', () => {
+    expect(routes.map(route => route.path)).toContain('tasks/new');
+    expect(routes.map(route => route.path)).toContain('tasks/:id/edit');
+    expect(routes.map(route => route.path)).toContain('tasks/:id');
+    expect(routes.map(route => route.path)).toContain('tasks');
+  });
 });

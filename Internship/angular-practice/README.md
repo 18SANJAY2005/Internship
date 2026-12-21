@@ -1,8 +1,9 @@
 # Angular Task Tracker
 
-A small, local Angular task-list app. The parent `App` owns the in-memory sample
-tasks. Its `TaskList` child receives tasks through a typed input and emits typed
-selection and completion events. There is no backend or API integration.
+A small, local Angular task-list app. `TaskService` owns the in-memory sample
+tasks. Its `TaskList` child receives tasks through typed inputs and emits typed
+selection, completion, deletion, and filter events. There is no backend or API
+integration.
 
 ## Prerequisites and verified versions
 
@@ -66,15 +67,118 @@ angular-practice/
 ├── tsconfig.json
 └── README.md
 ```
-The `App` component acts as the parent component and coordinates communication between child components and the `TaskService`.
+The `App` component provides the application shell. The routed task pages
+coordinate communication between the child components and `TaskService`.
 
-The `TaskService` is provided at the root level and manages the application's in-memory task collection. It provides methods to retrieve, add, update, find and delete tasks.
+The `TaskService` is provided at the root level and manages the application's
+in-memory task collection. It provides methods to retrieve, add, update, find
+and delete tasks.
 
 `TaskEntry` collects and validates user input before emitting a typed task draft. `TaskList` receives tasks through a typed input and emits events for task selection, completion and deletion. `TaskDetail` receives the selected task through an input and displays its information.
 
-The application uses Angular dependency injection to access the service, TypeScript interfaces and type aliases for type safety, and Angular's built-in `@if`, `@for` and `@switch` control flow in templates.
+The application uses Angular dependency injection to access the service,
+TypeScript interfaces and type aliases for type safety, and Angular's built-in
+`@if`, `@for` and `@switch` control flow in templates.
 
-There is no backend or API integration. Task data is stored in memory and resets when the application is refreshed.
+There is no backend or API integration. Task data is stored in memory and resets
+when the application is refreshed. Read methods return cold Observables made
+with `of()` and `delay(250)`, purely to simulate asynchronous retrieval. The
+delay is not a real network request and writes remain synchronous.
+
+## RxJS practice
+
+- **Observable vs Promise:** a Promise produces one eventual result and starts
+  when it is created. An Observable can produce values over time and starts on
+  subscription. The delayed `getTasks()` and `getTaskById()` reads are cold:
+  subscribing starts their delayed emission. `tasks$` is backed by a
+  `BehaviorSubject`, so it is hot/shared and immediately gives each subscriber
+  the latest in-memory task list.
+- **Search:** the task list uses a `FormControl`'s `valueChanges`, then
+  `debounceTime(300)` and `distinctUntilChanged()` before emitting a search.
+  The page uses `switchMap` for reads: a newer search unsubscribes the previous
+  delayed read, so only the latest search result is applied. `map` derives
+  route/search values and results; `tap` updates displayed results;
+  `catchError` displays a load error; and `finalize` clears loading state on
+  completion, error, or cancellation. `takeUntilDestroyed` cleans up component
+  subscriptions.
+- **Choosing flattening operators:** `switchMap` is appropriate for searches
+  where only the latest request matters. `mergeMap` is appropriate when
+  independent work should run concurrently and every result matters.
+  `concatMap` queues work when requests must run one at a time and preserve
+  order. RxJS `filter` is useful to discard unwanted stream emissions; the
+  search service also uses JavaScript's array `filter()` to select matching
+  tasks.
+- **Subject vs BehaviorSubject:** a `Subject` emits only future values, while
+  a `BehaviorSubject` has a current value and sends it immediately to new
+  subscribers. `tasks$` is a small shared-state example. For larger state with
+  complex updates, derived state, effects, and debugging needs, use a
+  state-management Store rather than growing ad-hoc Subjects throughout
+  components.
+
+## NgRx task state
+
+The task list uses NgRx for shared state:
+
+- `TaskState` contains `tasks`, `selectedTaskId`, `loading`, and `error`.
+- Actions describe load, select, add, update, delete, and complete operations.
+- The task reducer applies immutable array/object updates.
+- Selectors provide all tasks, the selected task, task counts, and filtered
+  tasks.
+- `TaskEffects` loads tasks through `TaskService.getTasks()` and dispatches
+  success or failure actions.
+- Components dispatch actions and select state; `TaskService` remains the
+  source of asynchronous mock data.
+
+Redux DevTools support is enabled in development with the latest 25 actions.
+
+## Routes and form rules
+
+| Route | Purpose |
+|---|---|
+| `/tasks` | Search, filter and complete/delete tasks |
+| `/tasks/new` | Create a task with a typed Reactive Form |
+| `/tasks/:id` | Show task details |
+| `/tasks/:id/edit` | Edit an existing task |
+
+The create/edit form uses these rules:
+
+- Title: required, trimmed, 3–80 characters.
+- Description: optional, maximum 500 characters.
+- Priority: required and limited to Low, Medium or High.
+- Status: required and limited to Pending, In Progress or Completed.
+- Due date: optional; cannot be earlier than the start date.
+- Tags/checklist: a FormArray that allows entries to be added or removed;
+  blank entries are invalid.
+
+Unknown routes redirect to `/tasks`. Malformed, missing or nonexistent task IDs
+are handled by safe detail/not-found states. Task data is local mock data;
+refreshing the browser restores the initial sample collection.
+
+## End-to-end data flow
+
+```text
+Route / URL
+  -> Resolver / component reads route parameters
+  -> Component dispatches an NgRx action
+  -> Effect handles asynchronous service work
+  -> Reducer creates immutable new state
+  -> Selectors derive task views and counts
+  -> Component updates through Store subscriptions
+```
+
+Example create flow:
+
+```text
+Task form -> valid TaskDraft -> addTask action
+  -> TaskService mock state + reducer state updated
+  -> navigate to /tasks/:id
+  -> resolver loads task
+  -> detail page displays task
+```
+
+The list, detail, and edit pages share task data through NgRx. `TaskService`
+provides mock in-memory data and delayed Observables while selectors derive
+display state.
 
 ## Screenshots
 

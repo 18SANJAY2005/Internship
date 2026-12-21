@@ -1,34 +1,61 @@
+
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TaskService } from '../services/task';
+import { Store } from '@ngrx/store';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core';
+
 import { Task } from '../task-list/task.model';
+import { TaskDetail } from '../task-detail/task-detail';
+import { loadTasks, selectTask } from '../store/task.actions';
+import { selectSelectedTask } from '../store/task.selectors';
 
 @Component({
   selector: 'app-task-detail-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TaskDetail],
   templateUrl: './task-detail-page.html',
 })
 export class TaskDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly taskService = inject(TaskService);
+  private readonly store = inject(Store);
+  private readonly destroyRef = inject(DestroyRef);
 
   task: Task | null = null;
   invalidId = false;
 
   constructor() {
-    this.route.paramMap.subscribe(params => {
-      this.task = null;
-      this.invalidId = false;
-      const rawId = params.get('id');
-      if (!rawId || !/^[1-9]\d*$/.test(rawId)) {
-        this.invalidId = true;
-        return;
-      }
-      const id = Number(rawId);
-      const task = this.taskService.getTaskById(id);
-      this.task = task ?? null;
+    this.route.data.pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(data => {
+      this.task = data['task'] ?? null;
+      this.invalidId = this.task === null;
     });
+
+    this.store.dispatch(loadTasks());
+    this.route.paramMap.pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(params => {
+      const id = Number(params.get('id'));
+      this.store.dispatch(selectTask({
+        id: Number.isSafeInteger(id) && id > 0 ? id : null,
+      }));
+    });
+
+    this.store.select(selectSelectedTask).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(task => {
+      if (task) {
+        this.task = task;
+        this.invalidId = false;
+      }
+    });
+  }
+
+  changeTask(): void {
+    // Existing lifecycle-hook demonstration.
+    // Keep your existing implementation if you still need
+    // to change the selected task without recreating the child.
   }
 
   editTask(): void {

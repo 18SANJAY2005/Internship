@@ -1,8 +1,10 @@
 <app-task-list
-  [tasks]="tasks"
+  [tasks]="tasks()"
   [statusFilter]="statusFilter"
   [priorityFilter]="priorityFilter"
   [searchTerm]="searchTerm"
+  [isLoading]="isLoading()"
+  [errorMessage]="errorMessage()"
   (statusFilterChanged)="setStatusFilter($event)"
   (priorityFilterChanged)="setPriorityFilter($event)"
   (searchTermChanged)="setSearchTerm($event)"

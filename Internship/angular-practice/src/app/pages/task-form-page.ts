@@ -1,54 +1,87 @@
-import { Component, inject } from '@angular/core';
+
+import { ChangeDetectorRef, Component, DestroyRef, inject, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { map, of, switchMap } from 'rxjs';
 
 import { TaskEntry } from '../task-entry/task-entry';
 import { TaskService } from '../services/task';
 import { Task, TaskDraft } from '../task-list/task.model';
+import { CanComponentDeactivate } from '../guards/unsaved-change.guard';
+import { Store } from '@ngrx/store';
+import { addTask, loadTasks, updateTask } from '../store/task.actions';
 
 @Component({
   selector: 'app-task-form-page',
   imports: [TaskEntry],
   templateUrl: './task-form-page.html',
 })
-export class TaskFormPage {
+export class TaskFormPage implements CanComponentDeactivate {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly taskService = inject(TaskService);
+  private readonly store = inject(Store);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+
+  @ViewChild(TaskEntry)
+  private taskEntry?: TaskEntry;
 
   editingTask: Task | null = null;
   notFound = false;
   submitting = false;
 
   constructor() {
-    this.route.paramMap.subscribe(params => {
-      const idParam = params.get('id');
+    this.store.dispatch(loadTasks());
+    this.route.paramMap.pipe(
+      switchMap(params => {
+        const idParam = params.get('id');
 
-      // Reset the page whenever the route parameter changes.
-      this.editingTask = null;
-      this.notFound = false;
-      this.submitting = false;
+        this.editingTask = null;
+        this.notFound = false;
+        this.submitting = false;
 
-      // No ID means this is the create-task route.
-      if (idParam === null) {
-        return;
-      }
+        if (idParam === null) {
+          return of({ idParam, task: null });
+        }
 
-      // Validate the ID before looking up the task.
-      if (!/^[1-9]\d*$/.test(idParam)) {
-        this.notFound = true;
-        return;
-      }
+        if (!/^[1-9]\d*$/.test(idParam)) {
+          return of({ idParam, task: null });
+        }
 
-      const id = Number(idParam);
+        const id = Number(idParam);
 
-      if (!Number.isSafeInteger(id)) {
-        this.notFound = true;
-        return;
-      }
+        if (!Number.isSafeInteger(id)) {
+          return of({ idParam, task: null });
+        }
 
-      this.editingTask = this.taskService.getTaskById(id) ?? null;
-      this.notFound = this.editingTask === null;
+        return this.taskService.getTaskById(id).pipe(
+          map(task => ({ idParam, task: task ?? null })),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({ idParam, task }) => {
+      this.editingTask = task;
+      this.notFound = idParam !== null && task === null;
+      this.changeDetectorRef.markForCheck();
     });
+  }
+
+  // Called by the CanDeactivate guard before leaving this page.
+  canDeactivate(): boolean {
+    // Allow navigation when a valid submission is already in progress.
+    if (this.submitting) {
+      return true;
+    }
+
+    // No changes means there is no need to ask for confirmation.
+    if (!this.taskEntry?.hasUnsavedChanges()) {
+      return true;
+    }
+
+    return window.confirm(
+      'You have unsaved changes. Are you sure you want to leave this page?'
+    );
   }
 
   createTask(draft: TaskDraft): void {
@@ -59,6 +92,7 @@ export class TaskFormPage {
     this.submitting = true;
 
     const task = this.taskService.addTask(draft);
+    this.store.dispatch(addTask({ draft, task }));
     this.router.navigate(['/tasks', task.id]);
   }
 
@@ -69,17 +103,12 @@ export class TaskFormPage {
 
     this.submitting = true;
 
-    const updated = this.taskService.updateTask(
-      this.editingTask.id,
-      draft
-    );
-
-    if (updated) {
-      this.router.navigate(['/tasks', updated.id]);
-    } else {
-      this.submitting = false;
-      this.notFound = true;
-    }
+    this.taskService.updateTask(this.editingTask.id, draft);
+    this.store.dispatch(updateTask({
+      id: this.editingTask.id,
+      changes: draft,
+    }));
+    this.router.navigate(['/tasks', this.editingTask.id]);
   }
 
   cancelEdit(): void {

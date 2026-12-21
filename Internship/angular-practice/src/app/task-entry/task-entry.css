@@ -77,6 +77,37 @@
   color: #475467;
 }
 
+.checklist {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e8ebf1;
+}
+
+.checklist h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.checklist > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.checklist input {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cfd6e2;
+  border-radius: 0.5rem;
+}
+
+.date-error {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 540px) {
   .task-entry form {
     grid-template-columns: 1fr;

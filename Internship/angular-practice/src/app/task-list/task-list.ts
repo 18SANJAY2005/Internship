@@ -1,4 +1,17 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Task } from './task.model';
 
 type TaskStatusFilter = Task['status'] | 'All';
@@ -6,15 +19,20 @@ type TaskPriorityFilter = Task['priority'] | 'All';
 
 @Component({
   selector: 'app-task-list',
-  imports: [],
+  imports: [ReactiveFormsModule],
   templateUrl: './task-list.html',
   styleUrl: './task-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TaskList {
+export class TaskList implements OnChanges {
+  private readonly destroyRef = inject(DestroyRef);
+
   @Input({ required: true }) tasks: Task[] = [];
   @Input() statusFilter: TaskStatusFilter = 'All';
   @Input() priorityFilter: TaskPriorityFilter = 'All';
   @Input() searchTerm = '';
+  @Input() isLoading = false;
+  @Input() errorMessage: string | null = null;
 
   @Output() readonly taskSelected = new EventEmitter<Task>();
   @Output() readonly taskCompleted = new EventEmitter<Task>();
@@ -29,8 +47,21 @@ export class TaskList {
 
   @Output() readonly searchTermChanged = new EventEmitter<string>();
 
-  isLoading = false;
-  errorMessage: string | null = null;
+  readonly searchControl = new FormControl('', { nonNullable: true });
+
+  constructor() {
+    this.searchControl.valueChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(value => this.searchTermChanged.emit(value));
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['searchTerm'] && this.searchControl.value !== this.searchTerm) {
+      this.searchControl.setValue(this.searchTerm, { emitEvent: false });
+    }
+  }
 
   get filteredTasks(): Task[] {
     const search = this.searchTerm.trim().toLowerCase();
@@ -65,6 +96,7 @@ export class TaskList {
       case 'Pending':
       case 'In Progress':
       case 'Completed':
+        this.statusFilter = value;
         this.statusFilterChanged.emit(value);
         break;
     }
@@ -76,6 +108,7 @@ export class TaskList {
       case 'Low':
       case 'Medium':
       case 'High':
+        this.priorityFilter = value;
         this.priorityFilterChanged.emit(value);
         break;
     }

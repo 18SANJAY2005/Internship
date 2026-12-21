@@ -1,65 +1,63 @@
 <section class="task-list" aria-labelledby="tasks-heading">
+  <div class="summary">
+    <div>
+      <h2 id="tasks-heading">My tasks</h2>
+      <p>{{ completedTaskCount }} of {{ tasks.length }} completed</p>
+    </div>
+
+    <span class="result-count" aria-live="polite">
+      {{ filteredTasks.length }}
+      {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
+    </span>
+  </div>
+
+  <div class="filters" aria-label="Filter tasks">
+    <div class="filter-field">
+      <label for="task-search">Search tasks</label>
+      <input
+        id="task-search"
+        type="search"
+        placeholder="Search by title or description"
+        [formControl]="searchControl"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="status-filter">Status</label>
+      <select
+        #statusSelect
+        id="status-filter"
+        [value]="statusFilter"
+        (change)="setStatusFilter(statusSelect.value)"
+      >
+        <option value="All">All status</option>
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="priority-filter">Priority</label>
+      <select
+        #prioritySelect
+        id="priority-filter"
+        [value]="priorityFilter"
+        (change)="setPriorityFilter(prioritySelect.value)"
+      >
+        <option value="All">All priorities</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+  </div>
+
   @if (isLoading) {
     <p role="status">Loading tasks...</p>
   } @else if (errorMessage) {
     <p role="alert">{{ errorMessage }}</p>
   } @else {
-    <div class="summary">
-      <div>
-        <h2 id="tasks-heading">My tasks</h2>
-        <p>{{ completedTaskCount }} of {{ tasks.length }} completed</p>
-      </div>
-
-      <span class="result-count" aria-live="polite">
-        {{ filteredTasks.length }}
-        {{ filteredTasks.length === 1 ? 'task' : 'tasks' }}
-      </span>
-    </div>
-
-    <div class="filters" aria-label="Filter tasks">
-      <div class="filter-field">
-        <label for="task-search">Search tasks</label>
-        <input
-          #searchInput
-          id="task-search"
-          type="search"
-          placeholder="Search by title or description"
-          [value]="searchTerm"
-          (input)="setSearchTerm(searchInput.value)"
-        />
-      </div>
-
-      <div class="filter-field">
-        <label for="status-filter">Status</label>
-        <select
-          #statusSelect
-          id="status-filter"
-          [value]="statusFilter"
-          (change)="setStatusFilter(statusSelect.value)"
-        >
-          <option value="All">All status</option>
-          <option value="Pending">Pending</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Completed">Completed</option>
-        </select>
-      </div>
-
-      <div class="filter-field">
-        <label for="priority-filter">Priority</label>
-        <select
-          #prioritySelect
-          id="priority-filter"
-          [value]="priorityFilter"
-          (change)="setPriorityFilter(prioritySelect.value)"
-        >
-          <option value="All">All priorities</option>
-          <option value="High">High</option>
-          <option value="Medium">Medium</option>
-          <option value="Low">Low</option>
-        </select>
-      </div>
-    </div>
-
     @if (filteredTasks.length > 0) {
       <ul class="task-cards">
         @for (task of filteredTasks; track task.id) {
@@ -141,7 +139,7 @@
           </li>
         }
       </ul>
-    } @else if (tasks.length === 0) {
+    } @else if (tasks.length === 0 && !searchTerm.trim()) {
       <p class="empty-state" role="status">
         You haven't created any tasks yet.
       </p>

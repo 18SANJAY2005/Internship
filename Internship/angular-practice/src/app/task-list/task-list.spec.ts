@@ -53,12 +53,16 @@ describe('TaskList', () => {
   it('shows loading and error states instead of the task list', () => {
     const loadingFixture = TestBed.createComponent(TaskList);
     loadingFixture.componentRef.setInput('tasks', sampleTasks);
-    loadingFixture.componentInstance.isLoading = true;
     loadingFixture.detectChanges();
     const loadingContent = loadingFixture.nativeElement as HTMLElement;
+    const searchInput = loadingContent.querySelector('#task-search');
+
+    loadingFixture.componentRef.setInput('isLoading', true);
+    loadingFixture.detectChanges();
 
     expect(loadingContent.querySelector('[role="status"]')?.textContent).toContain('Loading tasks');
     expect(loadingContent.querySelector('.task-cards')).toBeNull();
+    expect(loadingContent.querySelector('#task-search')).toBe(searchInput);
 
     const errorFixture = TestBed.createComponent(TaskList);
     errorFixture.componentRef.setInput('tasks', sampleTasks);
@@ -79,6 +83,29 @@ describe('TaskList', () => {
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain(
       "You haven't created any tasks yet",
     );
+  });
+
+  it('debounces search input and emits only the latest distinct term', async () => {
+    const emittedSearchTerms: string[] = [];
+    component.searchTermChanged.subscribe(term => emittedSearchTerms.push(term));
+
+    const element = fixture.nativeElement as HTMLElement;
+    const input = element.querySelector<HTMLInputElement>('#task-search');
+    if (!input) {
+      throw new Error('Search input was not rendered');
+    }
+
+    input.value = 'Learn';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.value = 'Learn Angular';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+
+    await new Promise(resolve => setTimeout(resolve, 350));
+    expect(emittedSearchTerms).toEqual(['Learn Angular']);
+
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 350));
+    expect(emittedSearchTerms).toEqual(['Learn Angular']);
   });
 
   it('shows all, pending, and completed tasks from the status filter', async () => {

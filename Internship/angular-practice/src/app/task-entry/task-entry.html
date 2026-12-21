@@ -3,7 +3,7 @@
     {{ editingTask ? 'Edit task' : 'Add a task' }}
   </h2>
 
-  <form [formGroup]="form" (ngSubmit)="submitTask()" novalidate>
+  <form [formGroup]="form" (ngSubmit)="submitTask()" novalidate aria-label="Task form">
     <div class="form-field">
       <label for="task-title">Title</label>
       <input
@@ -15,10 +15,10 @@
       />
       @if (form.controls.title.touched && form.controls.title.hasError('required')) {
         <p id="task-title-error" class="validation-error" role="alert">A task title is required.</p>
-      } @else if (form.controls.title.touched && form.controls.title.hasError('pattern')) {
-        <p id="task-title-error" class="validation-error" role="alert">Enter a task title that contains text.</p>
       } @else if (form.controls.title.touched && form.controls.title.hasError('maxlength')) {
-        <p id="task-title-error" class="validation-error" role="alert">Title must be 100 characters or fewer.</p>
+        <p id="task-title-error" class="validation-error" role="alert">Title must be 80 characters or fewer.</p>
+      } @else if (form.controls.title.touched && form.controls.title.hasError('minlength')) {
+        <p id="task-title-error" class="validation-error" role="alert">Title must contain at least 3 characters.</p>
       } @else if (form.controls.title.touched && form.controls.title.hasError('duplicate')) {
         <p id="task-title-error" class="validation-error" role="alert">A task with this title already exists.</p>
       }
@@ -35,19 +35,77 @@
     <div class="form-field">
       <label for="task-priority">Priority</label>
       <select id="task-priority" formControlName="priority">
+        <option value="" disabled>Choose priority</option>
         <option value="Low">Low</option>
         <option value="Medium">Medium</option>
         <option value="High">High</option>
       </select>
+      @if (form.controls.priority.touched && form.controls.priority.hasError('required')) {
+        <p class="validation-error" role="alert">A task priority is required.</p>
+      }
     </div>
+
+    <div class="form-field">
+      <label for="task-status">Status</label>
+      <select id="task-status" formControlName="status">
+        <option value="" disabled>Choose status</option>
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+      </select>
+      @if (form.controls.status.touched && form.controls.status.hasError('required')) {
+        <p class="validation-error" role="alert">A task status is required.</p>
+      }
+    </div>
+
+    <div class="form-field">
+      <label for="task-start-date">Start date</label>
+      <input id="task-start-date" type="date" formControlName="startDate" />
+    </div>
+
+    <div class="form-field">
+      <label for="task-due-date">Due date</label>
+      <input
+        id="task-due-date"
+        type="date"
+        formControlName="dueDate"
+        [attr.aria-invalid]="form.hasError('dueBeforeStart')"
+      />
+    </div>
+    @if (form.touched && form.hasError('dueBeforeStart')) {
+      <p class="validation-error date-error" role="alert">
+        Due date cannot be earlier than the start date.
+      </p>
+    }
 
     <div class="form-actions">
       <button type="submit" [disabled]="submitted && form.invalid">
         {{ editingTask ? 'Update Task' : 'Create Task' }}
       </button>
       @if (editingTask) {
-        <button type="button" class="cancel-button" (click)="cancelEdit()">Cancel</button>
+        <button type="button" class="cancel-button" (click)="taskEditCancelled.emit()">Cancel</button>
       }
+    </div>
+
+    <div class="checklist" formArrayName="tags">
+      <h3>Tags / checklist</h3>
+
+      @for (item of tags.controls; track $index) {
+        <div>
+          <input
+            type="text"
+            [formControl]="item"
+            placeholder="Enter a tag"
+            [attr.aria-invalid]="item.invalid && item.touched"
+          />
+          @if (item.touched && item.invalid) {
+            <p class="validation-error" role="alert">Checklist entries cannot be blank.</p>
+          }
+          <button type="button" (click)="removeChecklistItem($index)">Remove</button>
+        </div>
+      }
+
+      <button type="button" (click)="addChecklistItem()">Add checklist item</button>
     </div>
   </form>
 </section>
