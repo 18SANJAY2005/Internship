@@ -44,6 +44,25 @@ describe('TaskFormPage', () => {
     }).compileComponents();
 
     store = TestBed.inject(MockStore);
+    const taskService = TestBed.inject(TaskService);
+    taskService.addTask({
+      title: 'Task 1',
+      description: '',
+      priority: 'Low',
+      status: 'Pending',
+    });
+    taskService.addTask({
+      title: 'Task 2',
+      description: '',
+      priority: 'Low',
+      status: 'Pending',
+    });
+    taskService.addTask({
+      title: 'Task 3',
+      description: '',
+      priority: 'Low',
+      status: 'Pending',
+    });
     fixture = TestBed.createComponent(TaskFormPage);
     page = fixture.componentInstance;
     fixture.detectChanges();

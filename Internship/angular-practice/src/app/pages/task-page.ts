@@ -1,6 +1,6 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs';
+import { distinctUntilChanged, map, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
 
@@ -9,11 +9,11 @@ import { Task } from '../task-list/task.model';
 import { TaskService } from '../services/task';
 import { completeTask, deleteTask, loadTasks } from '../store/task.actions';
 import {
+  selectAllTasks,
   selectFilteredTasks,
   selectTasksError,
   selectTasksLoading,
 } from '../store/task.selectors';
-
 type TaskStatusFilter = Task['status'] | 'All';
 type TaskPriorityFilter = Task['priority'] | 'All';
 
@@ -26,9 +26,10 @@ export class TasksPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
+  readonly allTasks = this.store.selectSignal(selectAllTasks);
+
   private readonly taskService = inject(TaskService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   readonly tasks = signal<Task[]>([]);
   readonly isLoading = signal(false);
@@ -42,23 +43,18 @@ export class TasksPage {
     this.store.dispatch(loadTasks());
 
     this.store.select(selectTasksLoading).pipe(
-      tap(isLoading => {
-        this.isLoading.set(isLoading);
-        this.changeDetectorRef.markForCheck();
-      }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe();
+    ).subscribe(loading => {
+      this.isLoading.set(loading);
+    });
 
     this.store.select(selectTasksError).pipe(
-      tap(error => {
-        this.errorMessage.set(error);
-        this.changeDetectorRef.markForCheck();
-      }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe();
+    ).subscribe(error => {
+      this.errorMessage.set(error);
+    });
 
-    const searchFromRoute$ = this.route.queryParamMap.pipe(
-      startWith(this.route.snapshot.queryParamMap),
+    this.route.queryParamMap.pipe(
       map(params => {
         const status = params.get('status');
         const priority = params.get('priority');
@@ -78,25 +74,29 @@ export class TasksPage {
             : 'All';
 
         this.searchTerm = params.get('search') ?? '';
-        return this.searchTerm;
-      }),
-      distinctUntilChanged(),
-    );
 
-    searchFromRoute$.pipe(
-      switchMap(search =>
+        return {
+          status: this.statusFilter,
+          priority: this.priorityFilter,
+          search: this.searchTerm,
+        };
+      }),
+      distinctUntilChanged((previous, current) =>
+        previous.status === current.status &&
+        previous.priority === current.priority &&
+        previous.search === current.search
+      ),
+      switchMap(filters =>
         this.store.select(selectFilteredTasks(
-          this.statusFilter,
-          this.priorityFilter,
-          search,
+          filters.status,
+          filters.priority,
+          filters.search,
         )),
       ),
-      tap(tasks => {
-        this.tasks.set(tasks);
-        this.changeDetectorRef.markForCheck();
-      }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe();
+    ).subscribe(tasks => {
+      this.tasks.set(tasks);
+    });
   }
 
   setStatusFilter(status: TaskStatusFilter): void {
@@ -149,4 +149,12 @@ export class TasksPage {
     this.taskService.deleteTask(id);
     this.store.dispatch(deleteTask({ id }));
   }
+
+  retry(): void {
+  if (this.isLoading()) {
+    return;
+  }
+
+  this.store.dispatch(loadTasks());
+}
 }

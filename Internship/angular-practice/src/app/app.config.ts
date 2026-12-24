@@ -14,11 +14,13 @@ import { provideStoreDevtools } from '@ngrx/store-devtools';
 
 import { taskReducer } from './store/task.reducer';
 import { TaskEffects } from './store/task.effects';
+import { provideHttpClient, withFetch } from '@angular/common/http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(withFetch()),
     provideClientHydration(withEventReplay()),
     provideStore({ tasks: taskReducer }),
     provideEffects([TaskEffects]),

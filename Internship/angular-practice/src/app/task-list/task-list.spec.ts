@@ -50,6 +50,26 @@ describe('TaskList', () => {
     expect(component).toBeTruthy();
   });
 
+  it('initializes the search control from the searchTerm input', () => {
+    fixture.componentRef.setInput('searchTerm', 'Angular');
+    fixture.detectChanges();
+
+    expect(component.searchControl.value).toBe('Angular');
+  });
+
+  it('synchronizes searchTerm changes through lifecycle checks', () => {
+    component.searchTerm = 'Lifecycle';
+    component.ngDoCheck();
+
+    expect(component.searchControl.value).toBe('Lifecycle');
+  });
+
+  it('marks the component as destroyed', () => {
+    component.ngOnDestroy();
+
+    expect(component.destroyed).toBe(true);
+  });
+
   it('shows loading and error states instead of the task list', () => {
     const loadingFixture = TestBed.createComponent(TaskList);
     loadingFixture.componentRef.setInput('tasks', sampleTasks);

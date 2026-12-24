@@ -30,6 +30,18 @@ npm start
 Open [http://localhost:5000/](http://localhost:5000/). The server reloads when
 source files change.
 
+## FastAPI backend
+
+From this directory, install the Python dependencies and start the API:
+
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+The API is available at [http://127.0.0.1:8000](http://127.0.0.1:8000), with
+task data under `/api/tasks` and a health check at `/health`.
+
 ## Build and tests
 
 ```sh

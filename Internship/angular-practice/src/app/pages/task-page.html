@@ -13,3 +13,9 @@
   (taskCompleted)="completeTask($event)"
   (taskDeleted)="deleteTask($event)"
 ></app-task-list>
+
+@if (errorMessage()) {
+  <button type="button" (click)="retry()" [disabled]="isLoading()">
+    Retry
+  </button>
+}

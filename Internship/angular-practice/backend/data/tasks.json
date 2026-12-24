@@ -1,0 +1,30 @@
+[
+  {
+    "id": 1,
+    "title": "Learn Angular HttpClient",
+    "description": "Understand GET requests and HTTP responses.",
+    "status": "In Progress",
+    "priority": "High"
+  },
+  {
+    "id": 2,
+    "title": "Practice RxJS",
+    "description": "Learn Observable operators.",
+    "status": "Completed",
+    "priority": "Medium"
+  },
+  {
+    "id": 3,
+    "title": "Write component tests",
+    "description": "Test the Task List component.",
+    "status": "Pending",
+    "priority": "High"
+  },
+  {
+    "id": 4,
+    "title": "Update README",
+    "description": "Document the Task Tracker application.",
+    "status": "Pending",
+    "priority": "Low"
+  }
+]

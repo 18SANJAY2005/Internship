@@ -1,14 +1,60 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
 
 import { TaskService } from './task';
 
 describe('Task', () => {
   let service: TaskService;
+  let httpTesting: HttpTestingController;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(TaskService);
+    httpTesting = TestBed.inject(HttpTestingController);
+
+    const loaded = firstValueFrom(service.loadTasks());
+    httpTesting.expectOne('/assets/tasks.json').flush([
+      {
+        id: 1,
+        title: 'Learn Angular',
+        description: 'Understand Angular components',
+        status: 'In Progress',
+        priority: 'High',
+      },
+      {
+        id: 2,
+        title: 'Practice RxJS',
+        description: 'Learn RxJS interfaces',
+        status: 'Completed',
+        priority: 'Medium',
+      },
+      {
+        id: 3,
+        title: 'Write component tests',
+        description: 'Test components',
+        status: 'Pending',
+        priority: 'High',
+      },
+      {
+        id: 4,
+        title: 'Update README',
+        description: 'Document the application',
+        status: 'Pending',
+        priority: 'Low',
+      },
+    ]);
+    await loaded;
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
   });
 
   it('should be created', () => {
@@ -24,7 +70,7 @@ describe('Task', () => {
     });
 
     expect(task).toEqual({
-      id: 4,
+      id: 5,
       title: 'Write tests',
       description: 'Cover TaskService',
       priority: 'High',
@@ -68,5 +114,29 @@ describe('Task', () => {
     expect((await firstValueFrom(service.searchTasks(' angular '))).map(task => task.id)).toEqual([1]);
     expect((await firstValueFrom(service.searchTasks('interfaces'))).map(task => task.id)).toEqual([2]);
     expect((await firstValueFrom(service.searchTasks('no match'))).length).toBe(0);
+  });
+
+  it('rejects a 404 response and leaves no outstanding requests', async () => {
+    const loaded = firstValueFrom(service.loadTasks());
+    const request = httpTesting.expectOne('/assets/tasks.json');
+
+    expect(request.request.method).toBe('GET');
+    request.flush('Not found', {
+      status: 404,
+      statusText: 'Not Found',
+    });
+
+    await expect(loaded).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('rejects malformed JSON and leaves no outstanding requests', async () => {
+    const loaded = firstValueFrom(service.loadTasks());
+    const request = httpTesting.expectOne('/assets/tasks.json');
+
+    request.flush({ tasks: 'wrong shape' });
+
+    await expect(loaded).rejects.toThrow(
+      'Invalid response: expected an array.',
+    );
   });
 });

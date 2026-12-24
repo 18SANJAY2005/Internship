@@ -10,7 +10,7 @@ import {
   selectTasksError,
   selectTasksLoading,
 } from '../store/task.selectors';
-import { completeTask, deleteTask } from '../store/task.actions';
+import { completeTask, deleteTask, loadTasks } from '../store/task.actions';
 
 describe('TasksPage', () => {
   let fixture: ComponentFixture<TasksPage>;
@@ -60,6 +60,7 @@ describe('TasksPage', () => {
     fixture = TestBed.createComponent(TasksPage);
     page = fixture.componentInstance;
     fixture.detectChanges();
+    queryParams.next(convertToParamMap({}));
   });
 
   it('dispatches load tasks on construction', () => {
@@ -90,5 +91,19 @@ describe('TasksPage', () => {
 
     expect(dispatchSpy).toHaveBeenCalledWith(completeTask({ id: task.id }));
     expect(dispatchSpy).toHaveBeenCalledWith(deleteTask({ id: task.id }));
+  });
+
+  it('dispatches loadTasks when retry is clicked and ignores retry while loading', () => {
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    page.retry();
+    expect(dispatchSpy).toHaveBeenCalledWith(loadTasks());
+
+    dispatchSpy.mockClear();
+    store.overrideSelector(selectTasksLoading, true);
+    store.refreshState();
+
+    page.retry();
+    expect(dispatchSpy).not.toHaveBeenCalled();
   });
 });

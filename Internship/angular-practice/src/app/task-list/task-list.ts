@@ -1,10 +1,17 @@
 import {
+  AfterContentChecked,
+  AfterContentInit,
+  AfterViewChecked,
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  DoCheck,
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
+  OnInit,
   Output,
   SimpleChanges,
   inject,
@@ -24,8 +31,18 @@ type TaskPriorityFilter = Task['priority'] | 'All';
   styleUrl: './task-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TaskList implements OnChanges {
+export class TaskList implements
+  OnChanges,
+  OnInit,
+  DoCheck,
+  AfterContentInit,
+  AfterContentChecked,
+  AfterViewInit,
+  AfterViewChecked,
+  OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
+  private lastSearchTerm = '';
+  destroyed = false;
 
   @Input({ required: true }) tasks: Task[] = [];
   @Input() statusFilter: TaskStatusFilter = 'All';
@@ -57,10 +74,40 @@ export class TaskList implements OnChanges {
     ).subscribe(value => this.searchTermChanged.emit(value));
   }
 
+  ngOnInit(): void {
+    this.syncSearchControl(this.searchTerm);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['searchTerm'] && this.searchControl.value !== this.searchTerm) {
-      this.searchControl.setValue(this.searchTerm, { emitEvent: false });
+    if (changes['searchTerm']) {
+      this.syncSearchControl(this.searchTerm);
     }
+  }
+
+  ngDoCheck(): void {
+    if (this.searchTerm !== this.lastSearchTerm) {
+      this.syncSearchControl(this.searchTerm);
+    }
+  }
+
+  ngAfterContentInit(): void {
+    this.syncSearchControlIfChanged();
+  }
+
+  ngAfterContentChecked(): void {
+    this.syncSearchControlIfChanged();
+  }
+
+  ngAfterViewInit(): void {
+    this.syncSearchControlIfChanged();
+  }
+
+  ngAfterViewChecked(): void {
+    this.syncSearchControlIfChanged();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
   }
 
   get filteredTasks(): Task[] {
@@ -132,5 +179,18 @@ export class TaskList implements OnChanges {
 
   requestEdit(task: Task): void {
     this.taskEditRequested.emit(task);
+  }
+
+  private syncSearchControlIfChanged(): void {
+    if (this.searchTerm !== this.lastSearchTerm) {
+      this.syncSearchControl(this.searchTerm);
+    }
+  }
+
+  private syncSearchControl(value: string): void {
+    this.lastSearchTerm = value;
+    if (this.searchControl.value !== value) {
+      this.searchControl.setValue(value, { emitEvent: false });
+    }
   }
 }
