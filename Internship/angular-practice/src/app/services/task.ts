@@ -93,6 +93,11 @@ export class TaskService {
 
   // Load initial tasks from JSON
   loadTasks(): Observable<Task[]> {
+    return this.getTasks();
+  }
+
+  // Retrieve all tasks through the local JSON HTTP endpoint
+  getTasks(): Observable<Task[]> {
     return this.http.get<unknown>(this.apiUrl).pipe(
       timeout(10000),
       map(response => {
@@ -115,16 +120,11 @@ export class TaskService {
     );
   }
 
-  // Retrieve all tasks from the current state
-  getTasks(): Observable<Task[]> {
-    return this.tasks$;
-  }
-
   // Search tasks
   searchTasks(searchTerm: string): Observable<Task[]> {
     const search = searchTerm.trim().toLocaleLowerCase();
 
-    return this.getTasks().pipe(
+    return this.tasks$.pipe(
       map(tasks =>
         search
           ? tasks.filter(task =>

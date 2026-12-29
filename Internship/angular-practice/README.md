@@ -1,9 +1,9 @@
 # Angular Task Tracker
 
-A small, local Angular task-list app. `TaskService` owns the in-memory sample
-tasks. Its `TaskList` child receives tasks through typed inputs and emits typed
-selection, completion, deletion, and filter events. There is no backend or API
-integration.
+A small Angular task-list app. `TaskService` loads typed initial records from
+`public/assets/tasks.json` with Angular `HttpClient`. `TaskList` receives tasks
+through typed inputs and emits typed selection, completion, deletion, and filter
+events.
 
 ## Prerequisites and verified versions
 
@@ -86,29 +86,34 @@ The `TaskService` is provided at the root level and manages the application's
 in-memory task collection. It provides methods to retrieve, add, update, find
 and delete tasks.
 
+Initial records are retrieved with `HttpClient` from
+`public/assets/tasks.json`, exposed by the development server at
+`/assets/tasks.json`. The browser Network tab will show the `GET` request for
+this URL.
+
 `TaskEntry` collects and validates user input before emitting a typed task draft. `TaskList` receives tasks through a typed input and emits events for task selection, completion and deletion. `TaskDetail` receives the selected task through an input and displays its information.
 
 The application uses Angular dependency injection to access the service,
 TypeScript interfaces and type aliases for type safety, and Angular's built-in
 `@if`, `@for` and `@switch` control flow in templates.
 
-There is no backend or API integration. Task data is stored in memory and resets
-when the application is refreshed. Read methods return cold Observables made
-with `of()` and `delay(250)`, purely to simulate asynchronous retrieval. The
-delay is not a real network request and writes remain synchronous.
+The static JSON file is a read-only data source for the application. It cannot
+accept `POST`, `PUT`, or `DELETE` requests, and create/edit/complete/delete
+changes are kept only in memory. They reset when the application refreshes.
+A real backend API must be added for server-side persistence.
 
 ## RxJS practice
 
 - **Observable vs Promise:** a Promise produces one eventual result and starts
   when it is created. An Observable can produce values over time and starts on
-  subscription. The delayed `getTasks()` and `getTaskById()` reads are cold:
-  subscribing starts their delayed emission. `tasks$` is backed by a
+  subscription. `getTasks()` makes a cold HTTP request when subscribed;
+  `getTaskById()` reads from the shared task state. `tasks$` is backed by a
   `BehaviorSubject`, so it is hot/shared and immediately gives each subscriber
   the latest in-memory task list.
 - **Search:** the task list uses a `FormControl`'s `valueChanges`, then
   `debounceTime(300)` and `distinctUntilChanged()` before emitting a search.
-  The page uses `switchMap` for reads: a newer search unsubscribes the previous
-  delayed read, so only the latest search result is applied. `map` derives
+  The page uses `switchMap` for route/search reads: a newer selection
+  unsubscribes the previous derived view, so only the latest result is applied. `map` derives
   route/search values and results; `tap` updates displayed results;
   `catchError` displays a load error; and `finalize` clears loading state on
   completion, error, or cancellation. `takeUntilDestroyed` cleans up component
@@ -189,8 +194,8 @@ Task form -> valid TaskDraft -> addTask action
 ```
 
 The list, detail, and edit pages share task data through NgRx. `TaskService`
-provides mock in-memory data and delayed Observables while selectors derive
-display state.
+loads initial records through HttpClient and keeps create/edit/complete/delete
+changes in memory while selectors derive display state.
 
 ## Screenshots
 

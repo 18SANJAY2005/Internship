@@ -19,7 +19,7 @@ export class TaskEffects {
     this.actions$.pipe(
       ofType(loadTasks),
       switchMap(() =>
-        this.taskService.loadTasks().pipe(
+        this.taskService.getTasks().pipe(
           map(tasks => loadTasksSuccess({ tasks })),
 
           catchError((error: unknown) =>

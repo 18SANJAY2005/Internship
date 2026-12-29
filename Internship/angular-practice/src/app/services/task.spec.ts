@@ -99,15 +99,25 @@ describe('Task', () => {
     expect(await firstValueFrom(service.getTaskById(1))).toBeUndefined();
   });
 
-  it('returns delayed defensive copies from getTasks', async () => {
-    let emittedSynchronously = false;
-    service.getTasks().subscribe(() => emittedSynchronously = true);
-    expect(emittedSynchronously).toBe(false);
+  it('gets HTTP tasks and returns defensive copies', async () => {
+    const loaded = firstValueFrom(service.getTasks());
+    const request = httpTesting.expectOne('/assets/tasks.json');
+    expect(request.request.method).toBe('GET');
 
-    const tasks = await firstValueFrom(service.getTasks());
+    request.flush([
+      {
+        id: 1,
+        title: 'Learn Angular',
+        description: 'Understand Angular components',
+        status: 'In Progress',
+        priority: 'High',
+      },
+    ]);
+
+    const tasks = await loaded;
     tasks[0].title = 'Mutated outside service';
 
-    expect((await firstValueFrom(service.getTasks()))[0].title).toBe('Learn Angular');
+    expect((await firstValueFrom(service.getTaskById(1)))?.title).toBe('Learn Angular');
   });
 
   it('searches task titles and descriptions without changing the stored tasks', async () => {

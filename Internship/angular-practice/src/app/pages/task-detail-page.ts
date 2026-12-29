@@ -8,7 +8,7 @@ import { DestroyRef } from '@angular/core';
 import { Task } from '../task-list/task.model';
 import { TaskDetail } from '../task-detail/task-detail';
 import { loadTasks, selectTask } from '../store/task.actions';
-import { selectSelectedTask } from '../store/task.selectors';
+import { selectAllTasks, selectSelectedTask } from '../store/task.selectors';
 
 @Component({
   selector: 'app-task-detail-page',
@@ -23,13 +23,21 @@ export class TaskDetailPage {
 
   task: Task | null = null;
   invalidId = false;
+  private allTasks: Task[] = [];
 
   constructor() {
     this.route.data.pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(data => {
+      const rawId = this.route.snapshot.paramMap.get('id');
+      this.invalidId = rawId !== null && !/^[1-9]\d*$/.test(rawId);
       this.task = data['task'] ?? null;
-      this.invalidId = this.task === null;
+    });
+
+    this.store.select(selectAllTasks).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(tasks => {
+      this.allTasks = tasks;
     });
 
     this.store.dispatch(loadTasks());
@@ -48,14 +56,23 @@ export class TaskDetailPage {
       if (task) {
         this.task = task;
         this.invalidId = false;
+      } else {
+        this.task = null;
       }
     });
   }
 
   changeTask(): void {
-    // Existing lifecycle-hook demonstration.
-    // Keep your existing implementation if you still need
-    // to change the selected task without recreating the child.
+    if (!this.task || this.allTasks.length === 0) {
+      return;
+    }
+
+    const currentIndex = this.allTasks.findIndex(task => task.id === this.task?.id);
+    const nextIndex = currentIndex >= 0
+      ? (currentIndex + 1) % this.allTasks.length
+      : 0;
+    const nextTask = this.allTasks[nextIndex];
+    this.router.navigate(['/tasks', nextTask.id]);
   }
 
   editTask(): void {
